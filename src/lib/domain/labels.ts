@@ -33,3 +33,64 @@ export const DOCUMENT_STATUS: Record<DocumentStatus, string> = {
   approved: "Validé",
   rejected: "Refusé",
 };
+
+export type HousingType = Database["public"]["Enums"]["housing_type"];
+export type IncomeBracket = Database["public"]["Enums"]["income_bracket"];
+export type AppointmentOrigin = Database["public"]["Enums"]["appointment_origin"];
+export type ConsentChannel = Database["public"]["Enums"]["consent_channel"];
+export type AppointmentStatus = Database["public"]["Enums"]["appointment_status"];
+export type AppointmentOutcome = Database["public"]["Enums"]["appointment_outcome"];
+export type ReportKind = Database["public"]["Enums"]["report_kind"];
+
+export const HOUSING: Record<HousingType, string> = { maison: "Maison", appartement: "Appartement", autre: "Autre" };
+
+export const INCOME: Record<IncomeBracket, string> = {
+  tres_modeste: "Très modeste (bleu)",
+  modeste: "Modeste (jaune)",
+  intermediaire: "Intermédiaire (violet)",
+  superieur: "Supérieur (rose)",
+  inconnu: "Non renseigné",
+};
+
+export const ORIGINS: Record<AppointmentOrigin, string> = {
+  formulaire_web: "Formulaire web rempli par le client",
+  recommandation: "Recommandation",
+  salon: "Salon / foire",
+  rappel_client: "Rappel demandé par le client",
+  autre: "Autre (à préciser)",
+};
+
+export const CONSENT_CHANNELS: Record<ConsentChannel, string> = {
+  formulaire_web: "Case cochée sur un formulaire web",
+  telephone_entrant: "Au téléphone, appel du client",
+  en_personne: "En personne",
+  email: "Par e-mail",
+  autre: "Autre",
+};
+
+export const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: string; tone: "ok" | "wait" | "bad" | "neutral" }> = {
+  open: { label: "Disponible", tone: "ok" },
+  claimed: { label: "Pris", tone: "wait" },
+  cancelled: { label: "Annulé", tone: "neutral" },
+  expired: { label: "Expiré", tone: "neutral" },
+  done: { label: "Terminé", tone: "neutral" },
+};
+
+export const OUTCOMES: Record<AppointmentOutcome, string> = {
+  honore: "Honoré",
+  signe: "Signé",
+  client_absent: "Client absent",
+  fausses_infos: "Fausses informations",
+};
+
+export const REPORT_KINDS: Record<ReportKind, string> = {
+  client_absent: "Client absent",
+  fausses_infos: "Fausses informations",
+  rdv_non_honore: "RDV non honoré par le preneur",
+  comportement: "Comportement",
+  autre: "Autre",
+};
+
+/** Company types allowed to publish / take appointments. */
+export const CAN_PUBLISH_RDV: CompanyType[] = ["regie", "commercial"];
+export const CAN_TAKE_RDV: CompanyType[] = ["regie", "commercial", "installateur"];

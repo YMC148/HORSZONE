@@ -39,6 +39,12 @@ body {
   color: var(--text);
 }
 
+/* Keep focused fields clear of the sticky header and the bottom tab bar. */
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 7.5rem;
+}
+
 body {
   font-size: 17px;
   -webkit-tap-highlight-color: transparent;

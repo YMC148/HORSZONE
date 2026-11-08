@@ -66,3 +66,19 @@ export async function updateSettingsAction(formData: FormData) {
   revalidatePath("/", "layout");
   back("/admin/reglages", "Réglages enregistrés.");
 }
+
+export async function resolveReportAction(formData: FormData) {
+  await requireAdmin();
+  const decision = z.enum(["sanctioned", "dismissed"]).parse(formData.get("decision"));
+  const sanction = z.enum(["none", "suspended", "struck_off"]).catch("none").parse(formData.get("sanction"));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_resolve_report", {
+    p_report: String(formData.get("reportId")),
+    p_decision: decision,
+    p_note: String(formData.get("note") ?? ""),
+    p_sanction: decision === "sanctioned" && sanction !== "none" ? sanction : undefined,
+  });
+  if (error) back("/admin/signalements", friendlyError(error), "erreur");
+  revalidatePath("/admin", "layout");
+  back("/admin/signalements", decision === "sanctioned" ? "Sanction appliquée." : "Signalement classé sans suite.");
+}

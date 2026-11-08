@@ -9,6 +9,7 @@ const ACTIONS: Record<string, string> = {
   "document.approve": "Document validé",
   "document.reject": "Document refusé",
   "setting.update": "Réglage modifié",
+  "report.resolve": "Signalement traité",
 };
 
 export default async function AuditPage() {

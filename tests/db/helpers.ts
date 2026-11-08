@@ -60,3 +60,47 @@ export async function newCompanyOwner(tag: string, type: Database["public"]["Enu
   if (error) throw error;
   return { ...u, companyId: companyId as string };
 }
+
+/** Company owner whose company is verified with all documents approved (set up with the service role). */
+export async function newVerifiedOwner(tag: string, type: Database["public"]["Enums"]["company_type"] = "regie") {
+  const o = await newCompanyOwner(tag, type);
+  await service.from("companies").update({ status: "verified" }).eq("id", o.companyId);
+  const types: Database["public"]["Enums"]["document_type"][] =
+    type === "installateur" || type === "equipe_pose" ? ["kbis", "urssaf", "rc_pro", "decennale", "rge"] : ["kbis", "urssaf", "rc_pro"];
+  await service.from("documents").insert(
+    types.map((t) => ({
+      company_id: o.companyId, type: t, storage_path: `${o.companyId}/${t}.pdf`, expires_on: "2099-01-01", status: "approved" as const,
+    })),
+  );
+  return o;
+}
+
+export function inHours(h: number) {
+  return new Date(Date.now() + h * 3_600_000).toISOString();
+}
+
+type Client = Awaited<ReturnType<typeof newUser>>["client"];
+
+export async function publish(client: Client, overrides: Record<string, unknown> = {}) {
+  const { data, error } = await client.rpc("publish_appointment", {
+    p_starts_at: inHours(48),
+    p_department: "33",
+    p_city: "Bordeaux",
+    p_postal_code: "33000",
+    p_product: "pv",
+    p_housing_type: "maison",
+    p_is_owner: true,
+    p_income_bracket: "modeste",
+    p_energy_bill_monthly: 180,
+    p_notes: "Toiture sud",
+    p_commission: "300 € si signé",
+    p_origin: "formulaire_web",
+    p_origin_details: "",
+    p_consent_at: new Date(Date.now() - 3_600_000).toISOString(),
+    p_consent_channel: "formulaire_web",
+    p_consent_third_party: true,
+    p_contact_ciphertext: "v1:aXY=:dGFn:Y3Q=",
+    ...overrides,
+  } as never);
+  return { id: data as unknown as string, error };
+}

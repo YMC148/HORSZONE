@@ -8,7 +8,7 @@ Next.js (App Router) + TypeScript + Tailwind · Supabase (Postgres, Auth, Storag
 | Étape | Contenu | Statut |
 |---|---|---|
 | 1. Fondations | PWA, connexion par code e-mail, entreprises, membres, justificatifs, back-office de vérification | ✅ |
-| 2. Bourse RDV | publication, fil temps réel, prise atomique, coordonnées chiffrées, messagerie, signalements | à faire |
+| 2. Bourse RDV | publication, fil temps réel, prise atomique, coordonnées chiffrées, messagerie, signalements | ✅ |
 | 3. Bourse Chantiers | | à faire |
 | 4. Abonnement Stripe | | à faire |
 | 5. Push, alertes d'expiration, tableau de bord | | à faire |
@@ -45,6 +45,13 @@ npm run build && npm run test:e2e   # parcours complet dans un navigateur, écra
 Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne doit jamais être exposée.
 
 ## Architecture
+
+- **Coordonnées des clients** : chiffrées par le serveur (AES-256-GCM, clé `CONTACTS_ENCRYPTION_KEY`), stockées
+  dans `appointment_contacts`, lisibles uniquement par le publieur et le preneur, supprimées 90 jours après le RDV
+  (tâche planifiée `pg_cron`). **Garde la clé en lieu sûr : la perdre rend les coordonnées existantes illisibles.**
+- **Prise d'un RDV** : `claim_appointment()` verrouille la ligne (`SELECT … FOR UPDATE`) et un index unique interdit
+  deux prises actives ; testé avec 5 pros qui cliquent en même temps.
+- **Signalements** : aucune sanction automatique ; l'admin décide (avertissement, suspension, radiation).
 
 - `supabase/migrations/` — schéma, règles d'accès (RLS sur toutes les tables), fonctions métier.
   Les décisions sensibles (création d'entreprise, validation, droit de prise) sont des fonctions Postgres :

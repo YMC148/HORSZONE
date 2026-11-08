@@ -37,6 +37,78 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"appointment_claims": {
+                  Row: {
+                    "appointment_id": string,"claimed_at": string,"company_id": string,"id": number,"release_reason": string | null,"released_at": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"claimed_at"?: string,"company_id": string,"id"?: never,"release_reason"?: string | null,"released_at"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "appointment_id"?: string,"claimed_at"?: string,"company_id"?: string,"id"?: never,"release_reason"?: string | null,"released_at"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointment_claims_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointment_claims_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"appointment_contacts": {
+                  Row: {
+                    "appointment_id": string,"ciphertext": string,"created_at": string,"purge_after": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"ciphertext": string,"created_at"?: string,"purge_after": string
+                  }
+                  Update: {
+                    "appointment_id"?: string,"ciphertext"?: string,"created_at"?: string,"purge_after"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointment_contacts_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: true
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"appointments": {
+                  Row: {
+                    "cancel_reason": string | null,"city": string,"claimed_at": string | null,"claimed_by_company": string | null,"claimed_by_user": string | null,"commission": string | null,"company_id": string,"consent_at": string,"consent_channel": Database["public"]['Enums']["consent_channel"],"consent_third_party": boolean,"created_at": string,"created_by": string | null,"department": string,"energy_bill_monthly": number | null,"housing_type": Database["public"]['Enums']["housing_type"],"id": string,"income_bracket": Database["public"]['Enums']["income_bracket"],"is_owner": boolean,"notes": string | null,"origin": Database["public"]['Enums']["appointment_origin"],"origin_details": string | null,"outcome": Database["public"]['Enums']["appointment_outcome"] | null,"outcome_at": string | null,"postal_code": string,"product": Database["public"]['Enums']["product"],"starts_at": string,"status": Database["public"]['Enums']["appointment_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"city": string,"claimed_at"?: string | null,"claimed_by_company"?: string | null,"claimed_by_user"?: string | null,"commission"?: string | null,"company_id": string,"consent_at": string,"consent_channel": Database["public"]['Enums']["consent_channel"],"consent_third_party": boolean,"created_at"?: string,"created_by"?: string | null,"department": string,"energy_bill_monthly"?: number | null,"housing_type": Database["public"]['Enums']["housing_type"],"id"?: string,"income_bracket"?: Database["public"]['Enums']["income_bracket"],"is_owner": boolean,"notes"?: string | null,"origin": Database["public"]['Enums']["appointment_origin"],"origin_details"?: string | null,"outcome"?: Database["public"]['Enums']["appointment_outcome"] | null,"outcome_at"?: string | null,"postal_code": string,"product": Database["public"]['Enums']["product"],"starts_at": string,"status"?: Database["public"]['Enums']["appointment_status"]
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"city"?: string,"claimed_at"?: string | null,"claimed_by_company"?: string | null,"claimed_by_user"?: string | null,"commission"?: string | null,"company_id"?: string,"consent_at"?: string,"consent_channel"?: Database["public"]['Enums']["consent_channel"],"consent_third_party"?: boolean,"created_at"?: string,"created_by"?: string | null,"department"?: string,"energy_bill_monthly"?: number | null,"housing_type"?: Database["public"]['Enums']["housing_type"],"id"?: string,"income_bracket"?: Database["public"]['Enums']["income_bracket"],"is_owner"?: boolean,"notes"?: string | null,"origin"?: Database["public"]['Enums']["appointment_origin"],"origin_details"?: string | null,"outcome"?: Database["public"]['Enums']["appointment_outcome"] | null,"outcome_at"?: string | null,"postal_code"?: string,"product"?: Database["public"]['Enums']["product"],"starts_at"?: string,"status"?: Database["public"]['Enums']["appointment_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_claimed_by_company_fkey"
+      columns: ["claimed_by_company"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"details": NonNullable<Json>,"id": number,"target_id": string | null,"target_type": string
@@ -145,6 +217,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"messages": {
+                  Row: {
+                    "appointment_id": string,"body": string,"created_at": string,"id": number,"is_system": boolean,"sender_company": string | null,"sender_user": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"body": string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"sender_company"?: string | null,"sender_user"?: string | null
+                  }
+                  Update: {
+                    "appointment_id"?: string,"body"?: string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"sender_company"?: string | null,"sender_user"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_company_fkey"
+      columns: ["sender_company"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string | null,"full_name": string | null,"id": string,"is_admin": boolean,"last_department": string | null,"phone": string | null
@@ -158,6 +256,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"reports": {
+                  Row: {
+                    "against_company": string,"appointment_id": string | null,"created_at": string,"decision_note": string | null,"details": string | null,"id": string,"kind": Database["public"]['Enums']["report_kind"],"reporter_company": string,"reporter_user": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["report_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "against_company": string,"appointment_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"details"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["report_kind"],"reporter_company": string,"reporter_user"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                  }
+                  Update: {
+                    "against_company"?: string,"appointment_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"details"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["report_kind"],"reporter_company"?: string,"reporter_user"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reports_against_company_fkey"
+      columns: ["against_company"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_reporter_company_fkey"
+      columns: ["reporter_company"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"terms_acceptances": {
                   Row: {
@@ -182,6 +312,14 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_invitation": string,"p_terms_version": string }; Returns: string
                            },
+"admin_daily_stats":
+{ Args: { "p_days"?: number }; Returns: {
+              "claimed": number,"day": string,"is_business_day": boolean,"published": number
+            }[]
+                           },
+"admin_resolve_report":
+{ Args: { "p_decision": Database["public"]['Enums']["report_status"],"p_note": string,"p_report": string,"p_sanction"?: Database["public"]['Enums']["company_status"] }; Returns: undefined
+                           },
 "admin_review_document":
 { Args: { "p_approve": boolean,"p_document": string,"p_expires_on"?: string,"p_reason": string }; Returns: undefined
                            },
@@ -191,14 +329,29 @@ isOneToOne: false
 "admin_set_setting":
 { Args: { "p_key": string,"p_value": Json }; Returns: undefined
                            },
+"cancel_appointment":
+{ Args: { "p_appointment": string,"p_reason": string }; Returns: undefined
+                           },
+"claim_appointment":
+{ Args: { "p_appointment": string }; Returns: undefined
+                           },
 "company_can_claim":
 { Args: { "target": string }; Returns: boolean
+                           },
+"company_type_of":
+{ Args: { "target": string }; Returns: Database["public"]['Enums']["company_type"]
                            },
 "create_company":
 { Args: { "p_departments": (string)[],"p_name": string,"p_phone": string,"p_products": (Database["public"]['Enums']["product"])[],"p_siren": string,"p_terms_version": string,"p_type": Database["public"]['Enums']["company_type"] }; Returns: string
                            },
+"expire_appointments":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_appointment_participant":
+{ Args: { "target": string }; Returns: boolean
                            },
 "is_company_owner":
 { Args: { "target": string }; Returns: boolean
@@ -217,11 +370,35 @@ isOneToOne: false
               "company_id": string,"company_name": string,"id": string
             }[]
                            },
+"paris_time":
+{ Args: { "ts": string }; Returns: string
+                           },
+"post_system_message":
+{ Args: { "p_appointment": string,"p_body": string }; Returns: undefined
+                           },
+"publish_appointment":
+{ Args: { "p_city": string,"p_commission": string,"p_consent_at": string,"p_consent_channel": Database["public"]['Enums']["consent_channel"],"p_consent_third_party": boolean,"p_contact_ciphertext": string,"p_department": string,"p_energy_bill_monthly": number,"p_housing_type": Database["public"]['Enums']["housing_type"],"p_income_bracket": Database["public"]['Enums']["income_bracket"],"p_is_owner": boolean,"p_notes": string,"p_origin": Database["public"]['Enums']["appointment_origin"],"p_origin_details": string,"p_postal_code": string,"p_product": Database["public"]['Enums']["product"],"p_starts_at": string }; Returns: string
+                           },
+"purge_appointment_contacts":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"release_appointment":
+{ Args: { "p_appointment": string,"p_reason": string }; Returns: undefined
+                           },
 "remove_member":
 { Args: { "p_user": string }; Returns: undefined
                            },
+"report_appointment":
+{ Args: { "p_appointment": string,"p_details": string,"p_kind": Database["public"]['Enums']["report_kind"] }; Returns: string
+                           },
 "required_document_types":
 { Args: { "ctype": Database["public"]['Enums']["company_type"] }; Returns: (Database["public"]['Enums']["document_type"])[]
+                           },
+"reschedule_appointment":
+{ Args: { "p_appointment": string,"p_starts_at": string }; Returns: undefined
+                           },
+"set_appointment_outcome":
+{ Args: { "p_appointment": string,"p_details": string,"p_outcome": Database["public"]['Enums']["appointment_outcome"] }; Returns: undefined
                            },
 "set_company_departments":
 { Args: { "p_departments": (string)[] }; Returns: undefined
@@ -234,7 +411,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "company_status": "pending"|"verified"|"rejected"|"suspended"|"struck_off","company_type": "regie"|"commercial"|"installateur"|"equipe_pose","document_status": "pending"|"approved"|"rejected","document_type": "kbis"|"urssaf"|"rc_pro"|"decennale"|"rge","member_role": "owner"|"member","product": "pv"|"pac"|"batterie"|"autre"
+            "appointment_origin": "formulaire_web"|"recommandation"|"salon"|"rappel_client"|"autre","appointment_outcome": "honore"|"signe"|"client_absent"|"fausses_infos","appointment_status": "open"|"claimed"|"cancelled"|"expired"|"done","company_status": "pending"|"verified"|"rejected"|"suspended"|"struck_off","company_type": "regie"|"commercial"|"installateur"|"equipe_pose","consent_channel": "formulaire_web"|"telephone_entrant"|"en_personne"|"email"|"autre","document_status": "pending"|"approved"|"rejected","document_type": "kbis"|"urssaf"|"rc_pro"|"decennale"|"rge","housing_type": "maison"|"appartement"|"autre","income_bracket": "tres_modeste"|"modeste"|"intermediaire"|"superieur"|"inconnu","member_role": "owner"|"member","product": "pv"|"pac"|"batterie"|"autre","report_kind": "client_absent"|"fausses_infos"|"rdv_non_honore"|"comportement"|"autre","report_status": "open"|"sanctioned"|"dismissed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -354,7 +531,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "company_status": ["pending", "verified", "rejected", "suspended", "struck_off"],"company_type": ["regie", "commercial", "installateur", "equipe_pose"],"document_status": ["pending", "approved", "rejected"],"document_type": ["kbis", "urssaf", "rc_pro", "decennale", "rge"],"member_role": ["owner", "member"],"product": ["pv", "pac", "batterie", "autre"]
+            "appointment_origin": ["formulaire_web", "recommandation", "salon", "rappel_client", "autre"],"appointment_outcome": ["honore", "signe", "client_absent", "fausses_infos"],"appointment_status": ["open", "claimed", "cancelled", "expired", "done"],"company_status": ["pending", "verified", "rejected", "suspended", "struck_off"],"company_type": ["regie", "commercial", "installateur", "equipe_pose"],"consent_channel": ["formulaire_web", "telephone_entrant", "en_personne", "email", "autre"],"document_status": ["pending", "approved", "rejected"],"document_type": ["kbis", "urssaf", "rc_pro", "decennale", "rge"],"housing_type": ["maison", "appartement", "autre"],"income_bracket": ["tres_modeste", "modeste", "intermediaire", "superieur", "inconnu"],"member_role": ["owner", "member"],"product": ["pv", "pac", "batterie", "autre"],"report_kind": ["client_absent", "fausses_infos", "rdv_non_honore", "comportement", "autre"],"report_status": ["open", "sanctioned", "dismissed"]
           }
         }
 } as const
