@@ -197,6 +197,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"crew_availability": {
+                  Row: {
+                    "company_id": string,"created_at": string,"date_from": string,"date_to": string,"department": string,"id": string,"note": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"date_from": string,"date_to": string,"department": string,"id"?: string,"note"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"date_from"?: string,"date_to"?: string,"department"?: string,"id"?: string,"note"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_availability_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crew_profiles": {
+                  Row: {
+                    "certifications": string | null,"company_id": string,"description": string | null,"installers_count": number,"job_types": (Database["public"]['Enums']["job_type"])[],"photo_paths": (string)[],"updated_at": string,"vehicles_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "certifications"?: string | null,"company_id": string,"description"?: string | null,"installers_count"?: number,"job_types"?: (Database["public"]['Enums']["job_type"])[],"photo_paths"?: (string)[],"updated_at"?: string,"vehicles_count"?: number
+                  }
+                  Update: {
+                    "certifications"?: string | null,"company_id"?: string,"description"?: string | null,"installers_count"?: number,"job_types"?: (Database["public"]['Enums']["job_type"])[],"photo_paths"?: (string)[],"updated_at"?: string,"vehicles_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_profiles_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"documents": {
                   Row: {
                     "company_id": string,"created_at": string,"expires_on": string,"file_name": string | null,"id": string,"issued_on": string | null,"review_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"rge_qualification": string | null,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"type": Database["public"]['Enums']["document_type"],"uploaded_by": string | null
@@ -217,16 +257,74 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"messages": {
+                },"job_claims": {
                   Row: {
-                    "appointment_id": string,"body": string,"created_at": string,"id": number,"is_system": boolean,"sender_company": string | null,"sender_user": string | null
+                    "claimed_at": string,"company_id": string,"id": number,"job_id": string,"release_reason": string | null,"released_at": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_id": string,"body": string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"sender_company"?: string | null,"sender_user"?: string | null
+                    "claimed_at"?: string,"company_id": string,"id"?: never,"job_id": string,"release_reason"?: string | null,"released_at"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "appointment_id"?: string,"body"?: string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"sender_company"?: string | null,"sender_user"?: string | null
+                    "claimed_at"?: string,"company_id"?: string,"id"?: never,"job_id"?: string,"release_reason"?: string | null,"released_at"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_claims_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "job_claims_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"jobs": {
+                  Row: {
+                    "accepted_at": string | null,"aid_types": (string)[],"building_type": Database["public"]['Enums']["building_type"],"cancel_reason": string | null,"city": string,"claimed_at": string | null,"claimed_by_company": string | null,"claimed_by_user": string | null,"client_informed_at": string | null,"company_id": string,"created_at": string,"created_by": string | null,"date_from": string,"date_to": string,"department": string,"duration_days": number,"finish_photo_paths": (string)[],"finished_at": string | null,"id": string,"is_aided": boolean,"job_type": Database["public"]['Enums']["job_type"],"material_provided": boolean,"notes": string | null,"postal_code": string,"power_or_model": string,"price_eur": number,"proposed_to": string | null,"publisher_rank": number,"started_at": string | null,"status": Database["public"]['Enums']["job_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"aid_types"?: (string)[],"building_type": Database["public"]['Enums']["building_type"],"cancel_reason"?: string | null,"city": string,"claimed_at"?: string | null,"claimed_by_company"?: string | null,"claimed_by_user"?: string | null,"client_informed_at"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"date_from": string,"date_to": string,"department": string,"duration_days": number,"finish_photo_paths"?: (string)[],"finished_at"?: string | null,"id"?: string,"is_aided": boolean,"job_type": Database["public"]['Enums']["job_type"],"material_provided": boolean,"notes"?: string | null,"postal_code": string,"power_or_model": string,"price_eur": number,"proposed_to"?: string | null,"publisher_rank": number,"started_at"?: string | null,"status"?: Database["public"]['Enums']["job_status"]
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"aid_types"?: (string)[],"building_type"?: Database["public"]['Enums']["building_type"],"cancel_reason"?: string | null,"city"?: string,"claimed_at"?: string | null,"claimed_by_company"?: string | null,"claimed_by_user"?: string | null,"client_informed_at"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"date_from"?: string,"date_to"?: string,"department"?: string,"duration_days"?: number,"finish_photo_paths"?: (string)[],"finished_at"?: string | null,"id"?: string,"is_aided"?: boolean,"job_type"?: Database["public"]['Enums']["job_type"],"material_provided"?: boolean,"notes"?: string | null,"postal_code"?: string,"power_or_model"?: string,"price_eur"?: number,"proposed_to"?: string | null,"publisher_rank"?: number,"started_at"?: string | null,"status"?: Database["public"]['Enums']["job_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "jobs_claimed_by_company_fkey"
+      columns: ["claimed_by_company"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jobs_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jobs_proposed_to_fkey"
+      columns: ["proposed_to"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "appointment_id": string | null,"body": string,"created_at": string,"id": number,"is_system": boolean,"job_id": string | null,"sender_company": string | null,"sender_user": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id"?: string | null,"body": string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"job_id"?: string | null,"sender_company"?: string | null,"sender_user"?: string | null
+                  }
+                  Update: {
+                    "appointment_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"job_id"?: string | null,"sender_company"?: string | null,"sender_user"?: string | null
                   }
                   Relationships: [
                     {
@@ -234,6 +332,12 @@ isOneToOne: false
       columns: ["appointment_id"]
 isOneToOne: false
       referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "messages_sender_company_fkey"
@@ -259,14 +363,14 @@ isOneToOne: false
                   ]
                 },"reports": {
                   Row: {
-                    "against_company": string,"appointment_id": string | null,"created_at": string,"decision_note": string | null,"details": string | null,"id": string,"kind": Database["public"]['Enums']["report_kind"],"reporter_company": string,"reporter_user": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["report_status"]
+                    "against_company": string,"appointment_id": string | null,"created_at": string,"decision_note": string | null,"details": string | null,"id": string,"job_id": string | null,"kind": Database["public"]['Enums']["report_kind"],"reporter_company": string,"reporter_user": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["report_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "against_company": string,"appointment_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"details"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["report_kind"],"reporter_company": string,"reporter_user"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                    "against_company": string,"appointment_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"details"?: string | null,"id"?: string,"job_id"?: string | null,"kind": Database["public"]['Enums']["report_kind"],"reporter_company": string,"reporter_user"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
                   }
                   Update: {
-                    "against_company"?: string,"appointment_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"details"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["report_kind"],"reporter_company"?: string,"reporter_user"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                    "against_company"?: string,"appointment_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"details"?: string | null,"id"?: string,"job_id"?: string | null,"kind"?: Database["public"]['Enums']["report_kind"],"reporter_company"?: string,"reporter_user"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
                   }
                   Relationships: [
                     {
@@ -280,6 +384,12 @@ isOneToOne: false
       columns: ["appointment_id"]
 isOneToOne: false
       referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "reports_reporter_company_fkey"
@@ -314,7 +424,7 @@ isOneToOne: false
                            },
 "admin_daily_stats":
 { Args: { "p_days"?: number }; Returns: {
-              "claimed": number,"day": string,"is_business_day": boolean,"published": number
+              "claimed": number,"day": string,"is_business_day": boolean,"jobs_claimed": number,"jobs_published": number,"published": number
             }[]
                            },
 "admin_resolve_report":
@@ -329,22 +439,40 @@ isOneToOne: false
 "admin_set_setting":
 { Args: { "p_key": string,"p_value": Json }; Returns: undefined
                            },
+"advance_job":
+{ Args: { "p_job": string,"p_photo_paths"?: (string)[],"p_to": Database["public"]['Enums']["job_status"] }; Returns: undefined
+                           },
 "cancel_appointment":
 { Args: { "p_appointment": string,"p_reason": string }; Returns: undefined
+                           },
+"cancel_job":
+{ Args: { "p_job": string,"p_reason": string }; Returns: undefined
                            },
 "claim_appointment":
 { Args: { "p_appointment": string }; Returns: undefined
                            },
+"claim_job":
+{ Args: { "p_job": string }; Returns: undefined
+                           },
 "company_can_claim":
 { Args: { "target": string }; Returns: boolean
                            },
+"company_has_valid_rge":
+{ Args: { "jt": Database["public"]['Enums']["job_type"],"target": string }; Returns: boolean
+                           },
 "company_type_of":
 { Args: { "target": string }; Returns: Database["public"]['Enums']["company_type"]
+                           },
+"confirm_client_informed":
+{ Args: { "p_job": string }; Returns: undefined
                            },
 "create_company":
 { Args: { "p_departments": (string)[],"p_name": string,"p_phone": string,"p_products": (Database["public"]['Enums']["product"])[],"p_siren": string,"p_terms_version": string,"p_type": Database["public"]['Enums']["company_type"] }; Returns: string
                            },
 "expire_appointments":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"expire_jobs":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "is_admin":
@@ -354,6 +482,9 @@ isOneToOne: false
 { Args: { "target": string }; Returns: boolean
                            },
 "is_company_owner":
+{ Args: { "target": string }; Returns: boolean
+                           },
+"is_job_participant":
 { Args: { "target": string }; Returns: boolean
                            },
 "is_valid_department":
@@ -373,11 +504,17 @@ isOneToOne: false
 "paris_time":
 { Args: { "ts": string }; Returns: string
                            },
+"post_job_system_message":
+{ Args: { "p_body": string,"p_job": string }; Returns: undefined
+                           },
 "post_system_message":
 { Args: { "p_appointment": string,"p_body": string }; Returns: undefined
                            },
 "publish_appointment":
 { Args: { "p_city": string,"p_commission": string,"p_consent_at": string,"p_consent_channel": Database["public"]['Enums']["consent_channel"],"p_consent_third_party": boolean,"p_contact_ciphertext": string,"p_department": string,"p_energy_bill_monthly": number,"p_housing_type": Database["public"]['Enums']["housing_type"],"p_income_bracket": Database["public"]['Enums']["income_bracket"],"p_is_owner": boolean,"p_notes": string,"p_origin": Database["public"]['Enums']["appointment_origin"],"p_origin_details": string,"p_postal_code": string,"p_product": Database["public"]['Enums']["product"],"p_starts_at": string }; Returns: string
+                           },
+"publish_job":
+{ Args: { "p_aid_types": (string)[],"p_building_type": Database["public"]['Enums']["building_type"],"p_city": string,"p_date_from": string,"p_date_to": string,"p_department": string,"p_duration_days": number,"p_is_aided": boolean,"p_job_type": Database["public"]['Enums']["job_type"],"p_material_provided": boolean,"p_notes": string,"p_postal_code": string,"p_power_or_model": string,"p_price_eur": number,"p_proposed_to"?: string,"p_publisher_rank": number }; Returns: string
                            },
 "purge_appointment_contacts":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -385,17 +522,26 @@ isOneToOne: false
 "release_appointment":
 { Args: { "p_appointment": string,"p_reason": string }; Returns: undefined
                            },
+"release_job":
+{ Args: { "p_job": string,"p_reason": string }; Returns: undefined
+                           },
 "remove_member":
 { Args: { "p_user": string }; Returns: undefined
                            },
 "report_appointment":
 { Args: { "p_appointment": string,"p_details": string,"p_kind": Database["public"]['Enums']["report_kind"] }; Returns: string
                            },
+"report_job":
+{ Args: { "p_details": string,"p_job": string,"p_kind": Database["public"]['Enums']["report_kind"] }; Returns: string
+                           },
 "required_document_types":
 { Args: { "ctype": Database["public"]['Enums']["company_type"] }; Returns: (Database["public"]['Enums']["document_type"])[]
                            },
 "reschedule_appointment":
 { Args: { "p_appointment": string,"p_starts_at": string }; Returns: undefined
+                           },
+"rge_covers":
+{ Args: { "jt": Database["public"]['Enums']["job_type"],"qualification": string }; Returns: boolean
                            },
 "set_appointment_outcome":
 { Args: { "p_appointment": string,"p_details": string,"p_outcome": Database["public"]['Enums']["appointment_outcome"] }; Returns: undefined
@@ -406,12 +552,18 @@ isOneToOne: false
 "setting":
 { Args: { "setting_key": string }; Returns: Json
                            },
+"subcontracting_rank_error":
+{ Args: { "p_building": Database["public"]['Enums']["building_type"],"p_is_aided": boolean,"p_publisher_rank": number }; Returns: string
+                           },
+"upsert_crew_profile":
+{ Args: { "p_certifications": string,"p_description": string,"p_installers": number,"p_job_types": (Database["public"]['Enums']["job_type"])[],"p_photo_paths": (string)[],"p_vehicles": number }; Returns: undefined
+                           },
 "write_audit":
 { Args: { "p_action": string,"p_details"?: Json,"p_target_id": string,"p_target_type": string }; Returns: undefined
                            }
           }
           Enums: {
-            "appointment_origin": "formulaire_web"|"recommandation"|"salon"|"rappel_client"|"autre","appointment_outcome": "honore"|"signe"|"client_absent"|"fausses_infos","appointment_status": "open"|"claimed"|"cancelled"|"expired"|"done","company_status": "pending"|"verified"|"rejected"|"suspended"|"struck_off","company_type": "regie"|"commercial"|"installateur"|"equipe_pose","consent_channel": "formulaire_web"|"telephone_entrant"|"en_personne"|"email"|"autre","document_status": "pending"|"approved"|"rejected","document_type": "kbis"|"urssaf"|"rc_pro"|"decennale"|"rge","housing_type": "maison"|"appartement"|"autre","income_bracket": "tres_modeste"|"modeste"|"intermediaire"|"superieur"|"inconnu","member_role": "owner"|"member","product": "pv"|"pac"|"batterie"|"autre","report_kind": "client_absent"|"fausses_infos"|"rdv_non_honore"|"comportement"|"autre","report_status": "open"|"sanctioned"|"dismissed"
+            "appointment_origin": "formulaire_web"|"recommandation"|"salon"|"rappel_client"|"autre","appointment_outcome": "honore"|"signe"|"client_absent"|"fausses_infos","appointment_status": "open"|"claimed"|"cancelled"|"expired"|"done","building_type": "maison_individuelle"|"autre","company_status": "pending"|"verified"|"rejected"|"suspended"|"struck_off","company_type": "regie"|"commercial"|"installateur"|"equipe_pose","consent_channel": "formulaire_web"|"telephone_entrant"|"en_personne"|"email"|"autre","document_status": "pending"|"approved"|"rejected","document_type": "kbis"|"urssaf"|"rc_pro"|"decennale"|"rge","housing_type": "maison"|"appartement"|"autre","income_bracket": "tres_modeste"|"modeste"|"intermediaire"|"superieur"|"inconnu","job_status": "open"|"claimed"|"in_progress"|"finished"|"accepted"|"cancelled"|"expired","job_type": "pv"|"pac_air_eau"|"pac_air_air"|"batterie"|"autre","member_role": "owner"|"member","product": "pv"|"pac"|"batterie"|"autre","report_kind": "client_absent"|"fausses_infos"|"rdv_non_honore"|"comportement"|"autre","report_status": "open"|"sanctioned"|"dismissed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -531,7 +683,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "appointment_origin": ["formulaire_web", "recommandation", "salon", "rappel_client", "autre"],"appointment_outcome": ["honore", "signe", "client_absent", "fausses_infos"],"appointment_status": ["open", "claimed", "cancelled", "expired", "done"],"company_status": ["pending", "verified", "rejected", "suspended", "struck_off"],"company_type": ["regie", "commercial", "installateur", "equipe_pose"],"consent_channel": ["formulaire_web", "telephone_entrant", "en_personne", "email", "autre"],"document_status": ["pending", "approved", "rejected"],"document_type": ["kbis", "urssaf", "rc_pro", "decennale", "rge"],"housing_type": ["maison", "appartement", "autre"],"income_bracket": ["tres_modeste", "modeste", "intermediaire", "superieur", "inconnu"],"member_role": ["owner", "member"],"product": ["pv", "pac", "batterie", "autre"],"report_kind": ["client_absent", "fausses_infos", "rdv_non_honore", "comportement", "autre"],"report_status": ["open", "sanctioned", "dismissed"]
+            "appointment_origin": ["formulaire_web", "recommandation", "salon", "rappel_client", "autre"],"appointment_outcome": ["honore", "signe", "client_absent", "fausses_infos"],"appointment_status": ["open", "claimed", "cancelled", "expired", "done"],"building_type": ["maison_individuelle", "autre"],"company_status": ["pending", "verified", "rejected", "suspended", "struck_off"],"company_type": ["regie", "commercial", "installateur", "equipe_pose"],"consent_channel": ["formulaire_web", "telephone_entrant", "en_personne", "email", "autre"],"document_status": ["pending", "approved", "rejected"],"document_type": ["kbis", "urssaf", "rc_pro", "decennale", "rge"],"housing_type": ["maison", "appartement", "autre"],"income_bracket": ["tres_modeste", "modeste", "intermediaire", "superieur", "inconnu"],"job_status": ["open", "claimed", "in_progress", "finished", "accepted", "cancelled", "expired"],"job_type": ["pv", "pac_air_eau", "pac_air_air", "batterie", "autre"],"member_role": ["owner", "member"],"product": ["pv", "pac", "batterie", "autre"],"report_kind": ["client_absent", "fausses_infos", "rdv_non_honore", "comportement", "autre"],"report_status": ["open", "sanctioned", "dismissed"]
           }
         }
 } as const

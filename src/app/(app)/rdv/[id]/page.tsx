@@ -10,9 +10,10 @@ import {
 } from "@/lib/domain/labels";
 import { Badge, Banner, Card } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
-import { ClaimButton } from "./claim-button";
-import { Chat } from "./chat";
-import { CancelPanel, OutcomePanel, ReleasePanel, ReportPanel, ReschedulePanel } from "./manage";
+import { ClaimButton } from "@/components/claim-button";
+import { Chat } from "@/components/chat";
+import { claimAppointmentAction } from "../actions";
+import { CancelPanel, OutcomePanel, ReleasePanel, ReportPanel, ReschedulePanel } from "@/components/manage-panels";
 
 export const metadata: Metadata = { title: "RDV" };
 
@@ -67,7 +68,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
       : !viewer.canClaim
         ? "Ton entreprise doit être vérifiée, avec des justificatifs à jour. Voir « Mon compte »."
         : undefined;
-    claimBlock = <ClaimButton id={a.id} disabledReason={reason} />;
+    claimBlock = <ClaimButton id={a.id} disabledReason={reason} claim={claimAppointmentAction} />;
   }
 
   const parts = utcToParisParts(new Date(a.starts_at));
@@ -146,7 +147,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
 
       {participant && a.claimed_by_company ? (
         <Chat
-          appointmentId={a.id}
+          parent={{ kind: "appointment", id: a.id }}
           myCompanyId={viewer.company.id}
           myUserId={viewer.userId}
           initial={messages ?? []}

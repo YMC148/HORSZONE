@@ -1,34 +1,81 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 import { requireMember } from "@/lib/session";
-import { EmptyState, PageTitle } from "@/components/ui";
-import { utcToParisParts } from "@/lib/domain/time";
+import { Button, Card, PageTitle } from "@/components/ui";
+import { utcToParisParts, nowMs } from "@/lib/domain/time";
 import { PublishForm } from "./publish-form";
+import { JobForm } from "./job-form";
+import { AvailabilityForm } from "./availability";
+import { deleteAvailabilityAction } from "../chantiers/actions";
+import { formatDay } from "@/components/job-card";
 
-export const metadata: Metadata = { title: "Publier un RDV" };
+export const metadata: Metadata = { title: "Publier" };
 
-export default async function PublishPage() {
+export default async function PublishPage({ searchParams }: PageProps<"/publier">) {
   const viewer = await requireMember();
-  if (viewer.company.type !== "regie" && viewer.company.type !== "commercial") {
+  const { equipe } = await searchParams;
+  const now = nowMs();
+  const day = (n: number) => utcToParisParts(new Date(now + n * 86_400_000)).date;
+  const defaultDepartment = viewer.profile?.last_department ?? viewer.departments[0] ?? "";
+  const type = viewer.company.type;
+
+  if (type === "regie" || type === "commercial") {
     return (
       <div className="flex flex-col gap-4">
-        <PageTitle>Publier</PageTitle>
-        <EmptyState title="La publication de chantiers arrive bientôt.">
-          Les RDV sont publiés par les régies et les commerciaux. En tant qu&apos;
-          {viewer.company.type === "installateur" ? "installateur" : "équipe de pose"}, tu pourras bientôt publier tes chantiers en
-          sous-traitance au forfait.
-        </EmptyState>
+        <PageTitle sub="Les coordonnées du client restent cachées : seul le pro qui prend le RDV les verra.">Publier un RDV</PageTitle>
+        <PublishForm defaults={{ date: day(1), time: "10:00", department: defaultDepartment, consentDate: day(0) }} maxDate={day(89)} />
       </div>
     );
   }
-  const now = new Date();
-  const tomorrow = utcToParisParts(new Date(now.getTime() + 86_400_000)).date;
-  const today = utcToParisParts(now).date;
-  const defaultDepartment = viewer.profile?.last_department ?? viewer.departments[0] ?? "";
+
+  if (type === "installateur") {
+    let proposedTo: { id: string; name: string } | null = null;
+    if (typeof equipe === "string") {
+      const supabase = await createClient();
+      const { data } = await supabase.from("companies").select("id, name, type, status").eq("id", equipe).maybeSingle();
+      if (data?.type === "equipe_pose" && data.status === "verified") proposedTo = { id: data.id, name: data.name };
+    }
+    return (
+      <div className="flex flex-col gap-4">
+        <PageTitle sub="Sous-traitance au forfait à une équipe de pose vérifiée.">Publier un chantier</PageTitle>
+        <JobForm defaults={{ dateFrom: day(7), dateTo: day(14), department: defaultDepartment, minDate: day(0) }} proposedTo={proposedTo} />
+      </div>
+    );
+  }
+
+  // Crew: publish availability.
+  const supabase = await createClient();
+  const { data: slots } = await supabase
+    .from("crew_availability")
+    .select("id, department, date_from, date_to, note")
+    .eq("company_id", viewer.company.id)
+    .gte("date_to", day(0))
+    .order("date_from");
 
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle sub="Les coordonnées du client restent cachées : seul le pro qui prend le RDV les verra.">Publier un RDV</PageTitle>
-      <PublishForm defaults={{ date: tomorrow, time: "10:00", department: defaultDepartment, consentDate: today }} maxDate={utcToParisParts(new Date(now.getTime() + 89 * 86_400_000)).date} />
+      <PageTitle sub="Les installateurs voient tes créneaux et peuvent te proposer un chantier directement.">Mes disponibilités</PageTitle>
+      <AvailabilityForm defaults={{ department: defaultDepartment, dateFrom: day(1), dateTo: day(5), minDate: day(0) }} />
+      {slots?.length ? (
+        <ul className="flex flex-col gap-2">
+          {slots.map((s) => (
+            <li key={s.id}>
+              <Card className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{s.department} · du {formatDay(s.date_from)} au {formatDay(s.date_to)}</p>
+                  {s.note ? <p className="text-sm text-muted">{s.note}</p> : null}
+                </div>
+                <form action={deleteAvailabilityAction}>
+                  <input type="hidden" name="id" value={s.id} />
+                  <Button type="submit" variant="ghost">Retirer</Button>
+                </form>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Link href="/compte/profil-equipe" className="text-brand underline">Compléter mon profil d&apos;équipe (poseurs, véhicules, photos) →</Link>
     </div>
   );
 }

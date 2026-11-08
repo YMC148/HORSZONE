@@ -94,3 +94,39 @@ export const REPORT_KINDS: Record<ReportKind, string> = {
 /** Company types allowed to publish / take appointments. */
 export const CAN_PUBLISH_RDV: CompanyType[] = ["regie", "commercial"];
 export const CAN_TAKE_RDV: CompanyType[] = ["regie", "commercial", "installateur"];
+
+export type JobType = Database["public"]["Enums"]["job_type"];
+export type JobStatus = Database["public"]["Enums"]["job_status"];
+export type BuildingType = Database["public"]["Enums"]["building_type"];
+
+export const JOB_TYPES: Record<JobType, string> = {
+  pv: "Photovoltaïque",
+  pac_air_eau: "PAC air-eau",
+  pac_air_air: "PAC air-air",
+  batterie: "Batterie",
+  autre: "Autre",
+};
+
+export const JOB_STATUS: Record<JobStatus, { label: string; tone: "ok" | "wait" | "bad" | "neutral" }> = {
+  open: { label: "Disponible", tone: "ok" },
+  claimed: { label: "Planifié", tone: "wait" },
+  in_progress: { label: "En cours", tone: "wait" },
+  finished: { label: "Terminé", tone: "ok" },
+  accepted: { label: "Réceptionné", tone: "neutral" },
+  cancelled: { label: "Annulé", tone: "neutral" },
+  expired: { label: "Expiré", tone: "neutral" },
+};
+
+export const AIDS: Record<string, string> = { maprimerenov: "MaPrimeRénov'", cee: "CEE", eco_ptz: "Éco-PTZ" };
+
+export const BUILDINGS: Record<BuildingType, string> = { maison_individuelle: "Maison individuelle", autre: "Autre bâtiment" };
+
+export const RANKS: Record<string, string> = {
+  "0": "Je suis titulaire du contrat client (rang 0)",
+  "1": "Je suis déjà sous-traitant (rang 1)",
+  "2": "Je suis sous-traitant d'un sous-traitant (rang 2)",
+};
+
+export function formatEuros(n: number): string {
+  return n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui";
 
@@ -13,33 +13,43 @@ export type ChatMessage = {
 };
 
 export function Chat({
-  appointmentId,
+  parent,
   myCompanyId,
   myUserId,
   initial,
   names,
   readOnly,
 }: {
-  appointmentId: string;
+  /** The RDV or job this conversation belongs to. */
+  parent: { kind: "appointment" | "job"; id: string };
   myCompanyId: string;
   myUserId: string;
   initial: ChatMessage[];
   names: Record<string, string>;
   readOnly?: boolean;
 }) {
-  const [messages, setMessages] = useState(initial);
+  // Messages received live or sent from here, merged with fresh server data on every refresh.
+  const [live, setMessages] = useState<ChatMessage[]>([]);
+  const messages = useMemo(() => {
+    const byId = new Map<number, ChatMessage>();
+    for (const m of [...initial, ...live]) byId.set(m.id, m);
+    return [...byId.values()].sort((a, b) => a.id - b.id);
+  }, [initial, live]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
+  const column = parent.kind === "appointment" ? "appointment_id" : "job_id";
+  const parentId = parent.id;
+
   useEffect(() => {
     const supabase = createClient();
     const ch = supabase
-      .channel(`chat-${appointmentId}`)
+      .channel(`chat-${parentId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `appointment_id=eq.${appointmentId}` },
+        { event: "INSERT", schema: "public", table: "messages", filter: `${column}=eq.${parentId}` },
         (payload) => {
           const m = payload.new as ChatMessage;
           setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
@@ -49,7 +59,7 @@ export function Chat({
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [appointmentId]);
+  }, [column, parentId]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
@@ -63,7 +73,12 @@ export function Chat({
     setError(null);
     const { data, error } = await createClient()
       .from("messages")
-      .insert({ appointment_id: appointmentId, sender_user: myUserId, sender_company: myCompanyId, body })
+      .insert({
+        ...(parent.kind === "appointment" ? { appointment_id: parentId } : { job_id: parentId }),
+        sender_user: myUserId,
+        sender_company: myCompanyId,
+        body,
+      })
       .select("id, body, created_at, is_system, sender_company")
       .single();
     setSending(false);

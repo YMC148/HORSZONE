@@ -2,12 +2,12 @@
 
 import { useActionState, useState } from "react";
 import { Banner, Button, Field, inputClass } from "@/components/ui";
-import { cancelAction, outcomeAction, releaseAction, reportAction, rescheduleAction, type SimpleResult } from "../actions";
+import { cancelAction, outcomeAction, releaseAction, reportAction, rescheduleAction, type SimpleResult } from "@/app/(app)/rdv/actions";
 
 type Action = (p: SimpleResult, fd: FormData) => Promise<SimpleResult>;
 
 /** Collapsible panel holding one form; shows the server's answer. */
-function Panel({ title, action, id, children, submit, danger }: {
+export function Panel({ title, action, id, children, submit, danger }: {
   title: string; action: Action; id: string; children: React.ReactNode; submit: string; danger?: boolean;
 }) {
   const [open, setOpen] = useState(false);

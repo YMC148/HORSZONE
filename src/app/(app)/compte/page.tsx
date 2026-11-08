@@ -58,6 +58,9 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
         <p className="mt-3 text-muted">{company.products.map((p) => PRODUCTS[p]).join(" · ")}</p>
+        {company.type === "equipe_pose" ? (
+          <ButtonLink href="/compte/profil-equipe" variant="secondary" className="mt-3 w-full">Mon profil d&apos;équipe</ButtonLink>
+        ) : null}
       </Card>
 
       <section id="justificatifs" className="flex scroll-mt-20 flex-col gap-3">

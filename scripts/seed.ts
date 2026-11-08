@@ -54,6 +54,8 @@ const COMPANIES: Seed[] = [
   { email: "commercial@horszone.test", person: "Karim Benali", siren: "999990021", name: "KB Énergie", type: "commercial", status: "verified", products: ["pv", "batterie"], departments: ["13", "84", "83"], docs: "all-approved" },
   { email: "installateur@horszone.test", person: "Julien Roche", siren: "999990039", name: "Roche Solaire Installation", type: "installateur", status: "pending", products: ["pv", "pac", "batterie"], departments: ["69", "01", "38"], docs: "pending" },
   { email: "pose@horszone.test", person: "Mehdi Haddad", siren: "999990047", name: "Équipe Pose Sud-Ouest", type: "equipe_pose", status: "pending", products: ["pv"], departments: ["31", "32", "82"], docs: "none" },
+  { email: "installateur2@horszone.test", person: "Claire Morel", siren: "999990054", name: "Solaire Atlantique", type: "installateur", status: "verified", products: ["pv", "pac", "batterie"], departments: ["33", "24", "17"], docs: "all-approved" },
+  { email: "pose2@horszone.test", person: "Yanis Roux", siren: "999990062", name: "Pose Express Atlantique", type: "equipe_pose", status: "verified", products: ["pv", "batterie"], departments: ["33", "40", "64"], docs: "all-approved" },
 ];
 
 async function main() {
@@ -91,6 +93,7 @@ async function main() {
     }
   }
   await seedAppointments();
+  await seedJobs();
   console.log("Demo data ready. Log in with e.g. admin@horszone.test (code in Mailpit: http://127.0.0.1:54324).");
 }
 
@@ -136,6 +139,34 @@ async function seedAppointments() {
       purge_after: new Date(Date.parse(r.starts_at) + 90 * 86_400_000).toISOString().slice(0, 10),
     });
   }
+}
+
+async function seedJobs() {
+  const inst = await companyId("999990054");
+  const crew = await companyId("999990062");
+  const { data: users } = await db.auth.admin.listUsers();
+  const by = users.users.find((u) => u.email === "installateur2@horszone.test")!.id;
+  await db.from("jobs").delete().eq("company_id", inst);
+  await db.from("crew_availability").delete().eq("company_id", crew);
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const jobs = [
+    { job_type: "pv", power_or_model: "9 kWc, 20 panneaux, micro-onduleurs", city: "Pessac", postal_code: "33600", department: "33", date_from: day(5), date_to: day(12), duration_days: 2, price_eur: 1900, is_aided: true, aid_types: ["cee"], publisher_rank: 0, material_provided: true },
+    { job_type: "pac_air_eau", power_or_model: "PAC 11 kW monobloc", city: "Mérignac", postal_code: "33700", department: "33", date_from: day(8), date_to: day(20), duration_days: 3, price_eur: 2800, is_aided: true, aid_types: ["maprimerenov", "cee"], publisher_rank: 0, material_provided: true },
+    { job_type: "batterie", power_or_model: "Batterie 10 kWh", city: "Libourne", postal_code: "33500", department: "33", date_from: day(3), date_to: day(6), duration_days: 1, price_eur: 650, is_aided: false, aid_types: [], publisher_rank: 1, material_provided: true },
+    { job_type: "pv", power_or_model: "6 kWc, 14 panneaux", city: "Périgueux", postal_code: "24000", department: "24", date_from: day(10), date_to: day(25), duration_days: 1.5, price_eur: 1400, is_aided: false, aid_types: [], publisher_rank: 0, material_provided: false },
+  ] as const;
+  for (const j of jobs) {
+    const { error } = await db.from("jobs").insert({ ...j, aid_types: [...j.aid_types], company_id: inst, created_by: by, building_type: "maison_individuelle", notes: null });
+    if (error) throw error;
+  }
+  await db.from("crew_profiles").upsert({
+    company_id: crew, installers_count: 3, vehicles_count: 2, job_types: ["pv", "batterie"],
+    certifications: "QualiPV, habilitation électrique BR", description: "Équipe de 3 poseurs expérimentés, 400 chantiers PV réalisés en Gironde et dans les Landes.",
+  });
+  await db.from("crew_availability").insert([
+    { company_id: crew, department: "33", date_from: day(4), date_to: day(9), note: "3 poseurs, PV et batterie" },
+    { company_id: crew, department: "40", date_from: day(14), date_to: day(18), note: null },
+  ]);
 }
 
 main().catch((e) => {

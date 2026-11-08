@@ -47,3 +47,14 @@ describe("departments", () => {
     expect(isValidDepartment("96")).toBe(false);
   });
 });
+
+import { subcontractingRankError } from "@/lib/domain/subcontracting";
+
+describe("subcontracting rank", () => {
+  it("refuses rank 3 only on aided single-family homes", () => {
+    expect(subcontractingRankError(true, "maison_individuelle", 2)).toMatch(/rang 3/);
+    expect(subcontractingRankError(true, "maison_individuelle", 1)).toBeNull();
+    expect(subcontractingRankError(false, "maison_individuelle", 2)).toBeNull();
+    expect(subcontractingRankError(true, "autre", 2)).toBeNull();
+  });
+});

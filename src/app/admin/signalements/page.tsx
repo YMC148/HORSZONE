@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { REPORT_KINDS } from "@/lib/domain/labels";
+import { JOB_TYPES, REPORT_KINDS } from "@/lib/domain/labels";
 import { formatSlot } from "@/lib/domain/time";
 import { Badge, Button, Card, EmptyState, PageTitle, inputClass } from "@/components/ui";
 import { resolveReportAction } from "../actions";
@@ -15,16 +15,20 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/si
   const supabase = await createClient();
   let q = supabase
     .from("reports")
-    .select("*, appointment:appointments(id, starts_at, city, department, status, outcome), reporter:companies!reports_reporter_company_fkey(id, name), against:companies!reports_against_company_fkey(id, name, status)")
+    .select("*, appointment:appointments(id, starts_at, city, department, status, outcome), job:jobs(id, job_type, city, department, date_from, status), reporter:companies!reports_reporter_company_fkey(id, name), against:companies!reports_against_company_fkey(id, name, status)")
     .order("created_at", { ascending: false })
     .limit(100);
   if (!showAll) q = q.eq("status", "open");
   const { data: reports } = await q;
 
   const apptIds = [...new Set((reports ?? []).map((r) => r.appointment_id).filter(Boolean))] as string[];
-  const { data: messages } = apptIds.length
-    ? await supabase.from("messages").select("appointment_id, body, is_system, sender_company, created_at").in("appointment_id", apptIds).order("id")
-    : { data: [] };
+  const jobIds = [...new Set((reports ?? []).map((r) => r.job_id).filter(Boolean))] as string[];
+  const select = "appointment_id, job_id, body, is_system, sender_company, created_at";
+  const [apptMsgs, jobMsgs] = await Promise.all([
+    apptIds.length ? supabase.from("messages").select(select).in("appointment_id", apptIds).order("id") : Promise.resolve({ data: [] }),
+    jobIds.length ? supabase.from("messages").select(select).in("job_id", jobIds).order("id") : Promise.resolve({ data: [] }),
+  ]);
+  const messages = [...(apptMsgs.data ?? []), ...(jobMsgs.data ?? [])];
 
   // Past reports against the same company help decide.
   const againstIds = [...new Set((reports ?? []).map((r) => r.against_company))];
@@ -42,7 +46,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/si
       {!reports?.length ? <EmptyState title="Aucun signalement à traiter." /> : null}
       <ul className="flex flex-col gap-4">
         {(reports ?? []).map((r) => {
-          const thread = (messages ?? []).filter((m) => m.appointment_id === r.appointment_id);
+          const thread = messages.filter((m) => (r.appointment_id && m.appointment_id === r.appointment_id) || (r.job_id && m.job_id === r.job_id));
           const past = (history ?? []).filter((h) => h.against_company === r.against_company);
           return (
             <li key={r.id}>
@@ -60,6 +64,9 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/si
                 </p>
                 {r.appointment ? (
                   <p className="text-sm text-muted">RDV du {formatSlot(r.appointment.starts_at)} à {r.appointment.city} ({r.appointment.department})</p>
+                ) : null}
+                {r.job ? (
+                  <p className="text-sm text-muted">Chantier {JOB_TYPES[r.job.job_type]} à {r.job.city} ({r.job.department}), à partir du {r.job.date_from}</p>
                 ) : null}
                 {r.details ? <p className="whitespace-pre-wrap rounded-xl bg-surface-2 p-3">« {r.details} »</p> : null}
                 {thread.length ? (

@@ -104,3 +104,35 @@ export async function publish(client: Client, overrides: Record<string, unknown>
   } as never);
   return { id: data as unknown as string, error };
 }
+
+export function inDays(d: number) {
+  return new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+}
+
+export async function publishJob(client: Client, overrides: Record<string, unknown> = {}) {
+  const { data, error } = await client.rpc("publish_job", {
+    p_job_type: "pv",
+    p_power_or_model: "9 kWc, 20 panneaux",
+    p_department: "33",
+    p_city: "Pessac",
+    p_postal_code: "33600",
+    p_date_from: inDays(7),
+    p_date_to: inDays(10),
+    p_duration_days: 2,
+    p_price_eur: 1800,
+    p_is_aided: false,
+    p_aid_types: [],
+    p_building_type: "maison_individuelle",
+    p_publisher_rank: 0,
+    p_material_provided: true,
+    p_notes: "",
+    p_proposed_to: null,
+    ...overrides,
+  } as never);
+  return { id: data as unknown as string, error };
+}
+
+/** Sets the qualification on the company's approved RGE document. */
+export async function setRge(companyId: string, qualification: string | null, expires = "2099-01-01") {
+  await service.from("documents").update({ rge_qualification: qualification, expires_on: expires }).eq("company_id", companyId).eq("type", "rge");
+}

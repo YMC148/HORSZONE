@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Admin" };
 
 export default async function AdminHome() {
   const supabase = await createClient();
-  const [users, verified, pendingCompanies, pendingDocs, freeMode, stats, openReports, claims30, reports30] = await Promise.all([
+  const [users, verified, pendingCompanies, pendingDocs, freeMode, stats, openReports, claims30, jobClaims30, reports30] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase.from("companies").select("id", { count: "exact", head: true }).eq("status", "verified"),
     supabase.from("companies").select("id, name, type, status, created_at").eq("status", "pending").order("created_at"),
@@ -18,15 +18,17 @@ export default async function AdminHome() {
     supabase.rpc("admin_daily_stats", { p_days: 28 }),
     supabase.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("appointment_claims").select("id", { count: "exact", head: true }).gte("claimed_at", new Date(nowMs() - 30 * 86_400_000).toISOString()),
+    supabase.from("job_claims").select("id", { count: "exact", head: true }).gte("claimed_at", new Date(nowMs() - 30 * 86_400_000).toISOString()),
     supabase.from("reports").select("id", { count: "exact", head: true }).gte("created_at", new Date(nowMs() - 30 * 86_400_000).toISOString()),
   ]);
   const days = stats.data ?? [];
   const today = days[days.length - 1];
   const businessDays = days.filter((d) => d.is_business_day).slice(-20);
-  const avgClaims = businessDays.length ? businessDays.reduce((s, d) => s + d.claimed, 0) / businessDays.length : 0;
-  const disputeRate = claims30.count ? Math.round(((reports30.count ?? 0) / claims30.count) * 100) : 0;
+  const avgClaims = businessDays.length ? businessDays.reduce((s, d) => s + d.claimed + d.jobs_claimed, 0) / businessDays.length : 0;
+  const totalClaims30 = (claims30.count ?? 0) + (jobClaims30.count ?? 0);
+  const disputeRate = totalClaims30 ? Math.round(((reports30.count ?? 0) / totalClaims30) * 100) : 0;
   const last14 = days.slice(-14);
-  const max = Math.max(1, ...last14.map((d) => Math.max(d.published, d.claimed)));
+  const max = Math.max(1, ...last14.map((d) => Math.max(d.published + d.jobs_published, d.claimed + d.jobs_claimed)));
 
   // Queue = pending companies + companies that sent a new document to check.
   const queueIds = new Set<string>([
@@ -43,16 +45,16 @@ export default async function AdminHome() {
       <PageTitle>Tableau de bord</PageTitle>
 
       <Card className="border-brand/60">
-        <p className="text-sm text-muted">Indicateur n°1 · prises par jour ouvré (moyenne 20 derniers jours ouvrés)</p>
+        <p className="text-sm text-muted">Indicateur n°1 · prises par jour ouvré, RDV + chantiers (moyenne 20 derniers jours ouvrés)</p>
         <p className="text-4xl font-bold">{avgClaims.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</p>
         <p className="text-sm text-muted">
-          Aujourd&apos;hui : {today?.claimed ?? 0} prise(s), {today?.published ?? 0} RDV publié(s)
+          Aujourd&apos;hui : RDV {today?.published ?? 0} publiés · {today?.claimed ?? 0} pris — Chantiers {today?.jobs_published ?? 0} publiés · {today?.jobs_claimed ?? 0} pris
         </p>
-        <div className="mt-4 flex h-24 items-end gap-1" role="img" aria-label="RDV publiés et pris sur 14 jours">
+        <div className="mt-4 flex h-24 items-end gap-1" role="img" aria-label="Annonces publiées et prises sur 14 jours">
           {last14.map((d) => (
-            <div key={d.day} className="flex flex-1 items-end gap-px" title={`${d.day} : ${d.published} publiés, ${d.claimed} pris`}>
-              <div className="flex-1 rounded-t bg-muted/40" style={{ height: `${(d.published / max) * 100}%` }} />
-              <div className="flex-1 rounded-t bg-brand" style={{ height: `${(d.claimed / max) * 100}%` }} />
+            <div key={d.day} className="flex flex-1 items-end gap-px" title={`${d.day} : RDV ${d.published} publiés / ${d.claimed} pris · chantiers ${d.jobs_published} publiés / ${d.jobs_claimed} pris`}>
+              <div className="flex-1 rounded-t bg-muted/40" style={{ height: `${((d.published + d.jobs_published) / max) * 100}%` }} />
+              <div className="flex-1 rounded-t bg-brand" style={{ height: `${((d.claimed + d.jobs_claimed) / max) * 100}%` }} />
             </div>
           ))}
         </div>

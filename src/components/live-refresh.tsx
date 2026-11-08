@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
  * Re-renders the current server page when rows change in Postgres.
  * Realtime applies RLS, so a user only gets events for rows they may see.
  */
-export function LiveRefresh({ table, filter, channel }: { table: "appointments" | "messages"; filter?: string; channel: string }) {
+export function LiveRefresh({ table, filter, channel }: { table: "appointments" | "messages" | "jobs"; filter?: string; channel: string }) {
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 

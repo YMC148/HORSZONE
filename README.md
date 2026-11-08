@@ -9,7 +9,7 @@ Next.js (App Router) + TypeScript + Tailwind · Supabase (Postgres, Auth, Storag
 |---|---|---|
 | 1. Fondations | PWA, connexion par code e-mail, entreprises, membres, justificatifs, back-office de vérification | ✅ |
 | 2. Bourse RDV | publication, fil temps réel, prise atomique, coordonnées chiffrées, messagerie, signalements | ✅ |
-| 3. Bourse Chantiers | | à faire |
+| 3. Bourse Chantiers | publication, règles RGE et rang de sous-traitance, profils et disponibilités des équipes, prise atomique, suivi avec photos | ✅ |
 | 4. Abonnement Stripe | | à faire |
 | 5. Push, alertes d'expiration, tableau de bord | | à faire |
 | 6. Finitions, RGPD, démo, déploiement | | à faire |
@@ -28,8 +28,9 @@ npm run dev                 # http://localhost:3000
 
 Connexion : saisis un e-mail, le code à 6 chiffres arrive dans Mailpit (http://127.0.0.1:54324).
 
-Comptes de démo : `admin@horszone.test` (admin), `regie@horszone.test`, `commercial@horszone.test`
-(vérifiés), `installateur@horszone.test` (documents à contrôler), `pose@horszone.test` (sans documents).
+Comptes de démo : `admin@horszone.test` (admin), `regie@horszone.test`, `commercial@horszone.test`,
+`installateur2@horszone.test`, `pose2@horszone.test` (vérifiés, RGE QualiPV pour les deux derniers),
+`installateur@horszone.test` (documents à contrôler), `pose@horszone.test` (sans documents).
 
 Donner les droits admin à un compte existant : `npm run make-admin -- email@exemple.fr`
 
@@ -51,6 +52,9 @@ Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne
   (tâche planifiée `pg_cron`). **Garde la clé en lieu sûr : la perdre rend les coordonnées existantes illisibles.**
 - **Prise d'un RDV** : `claim_appointment()` verrouille la ligne (`SELECT … FOR UPDATE`) et un index unique interdit
   deux prises actives ; testé avec 5 pros qui cliquent en même temps.
+- **Chantiers** : `publish_job()` refuse un chantier aidé en maison individuelle si le preneur serait au rang 3 ou plus ;
+  `claim_job()` exige un RGE validé et non expiré couvrant le type de pose (`rge_covers()`) pour tout chantier aidé.
+  L'équipe ne peut démarrer qu'après que le donneur d'ordre a confirmé avoir informé son client de la sous-traitance.
 - **Signalements** : aucune sanction automatique ; l'admin décide (avertissement, suspension, radiation).
 
 - `supabase/migrations/` — schéma, règles d'accès (RLS sur toutes les tables), fonctions métier.
