@@ -12,7 +12,7 @@ Next.js (App Router) + TypeScript + Tailwind · Supabase (Postgres, Auth, Storag
 | 3. Bourse Chantiers | publication, règles RGE et rang de sous-traitance, profils et disponibilités des équipes, prise atomique, suivi avec photos | ✅ |
 | 4. Abonnement | V1 gratuite (mode lancement) ; emplacement prêt pour Stripe (`subscriptions`, `stripe_events`) | ⏸ reporté |
 | 5. Confiance et rétention | notifications (app + push), alertes d'expiration, note de fiabilité, effacement 90 j | ✅ |
-| 6. Finitions, RGPD, démo, déploiement | | à faire |
+| 6. Finitions | pages légales provisoires, export et suppression RGPD, démo (20 entreprises, 50 RDV, 20 chantiers), guide de déploiement | ✅ |
 
 ## Lancer en local
 
@@ -78,5 +78,24 @@ Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne
 
 ## Déploiement (Vercel + Supabase)
 
-Détaillé à l'étape 6. En résumé : projet Supabase en région UE (Paris), `npx supabase db push`,
-modèle d'e-mail « Magic Link » avec `{{ .Token }}`, variables d'environnement dans Vercel, région Vercel `cdg1`.
+Guide pas à pas, pour un non-développeur : **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**.
+
+## Stripe
+
+Pas encore branché (lancement gratuit). Emplacement prêt : tables `subscriptions` et `stripe_events`
+(idempotence des webhooks), règle `company_has_access()`. Voir la fin de `docs/DEPLOIEMENT.md`.
+
+## Critères d'acceptation
+
+| Critère | État | Preuve |
+|---|---|---|
+| Deux comptes cliquent « Je prends » en même temps : un seul gagne, l'autre n'est pas débité | ✅ (pas de débit : app gratuite) | `tests/db/appointments.test.ts` (5 preneurs × 5 tours), `tests/db/jobs.test.ts` |
+| Un compte non vérifié ne peut rien prendre, même via l'API | ✅ | `appointments.test.ts`, `jobs.test.ts`, e2e `rdv.spec.ts`, `chantiers.spec.ts` |
+| Un RDV sans origine ou sans preuve de consentement ne peut pas être publié | ✅ | `appointments.test.ts`, e2e `rdv.spec.ts` |
+| Un chantier aidé ne peut pas être pris sans RGE valide, même via l'API | ✅ | `jobs.test.ts`, e2e `chantiers.spec.ts` |
+| Un 3e rang sur un chantier aidé en maison individuelle est refusé avec un message clair | ✅ | `jobs.test.ts`, `domain.test.ts`, e2e `chantiers.spec.ts` |
+| Coordonnées invisibles avant la prise, supprimées 90 jours après le RDV | ✅ | `appointments.test.ts` |
+| Mode lancement gratuit activable depuis l'admin sans redéploiement | ✅ | `foundations.test.ts` |
+| Un webhook Stripe reçu deux fois ne crédite qu'une fois | ⏸ reporté avec Stripe | table `stripe_events` prête |
+| Installable sur iPhone et Android, utilisable en 360 px | ✅ en test automatisé ; à confirmer sur de vrais téléphones | e2e `mobile.spec.ts`, manifest + service worker |
+| README : installation, variables, déploiement, Stripe | ✅ | ce fichier + `docs/DEPLOIEMENT.md` |

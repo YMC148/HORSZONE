@@ -94,6 +94,9 @@ async function main() {
   }
   await seedAppointments();
   await seedJobs();
+  await seedBulk();
+  const count = async (t: "companies" | "appointments" | "jobs") => (await db.from(t).select("id", { count: "exact", head: true })).count;
+  console.log(`Companies: ${await count("companies")}, RDV: ${await count("appointments")}, jobs: ${await count("jobs")}`);
   console.log("Demo data ready. Log in with e.g. admin@horszone.test (code in Mailpit: http://127.0.0.1:54324).");
 }
 
@@ -167,6 +170,146 @@ async function seedJobs() {
     { company_id: crew, department: "33", date_from: day(4), date_to: day(9), note: "3 poseurs, PV et batterie" },
     { company_id: crew, department: "40", date_from: day(14), date_to: day(18), note: null },
   ]);
+}
+
+/** Fictitious SIREN with a valid checksum (prefix 9999…). */
+function demoSiren(n: number): string {
+  const base = `9999${String(1000 + n).padStart(4, "0")}`;
+  for (let c = 0; c < 100; c++) {
+    const s = base + String(c).padStart(1, "0").slice(-1);
+    let sum = 0;
+    for (let i = 0; i < 9; i++) {
+      let d = Number(s[8 - i]);
+      if (i % 2) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+    }
+    if (sum % 10 === 0) return s;
+  }
+  throw new Error("no siren");
+}
+
+const CITIES: Record<string, [string, string][]> = {
+  "13": [["Marseille", "13008"], ["Aubagne", "13400"], ["Salon-de-Provence", "13300"]],
+  "31": [["Toulouse", "31000"], ["Muret", "31600"], ["Blagnac", "31700"]],
+  "33": [["Bordeaux", "33000"], ["Arcachon", "33120"], ["Saint-Médard-en-Jalles", "33160"]],
+  "34": [["Montpellier", "34000"], ["Béziers", "34500"], ["Sète", "34200"]],
+  "44": [["Nantes", "44000"], ["Saint-Nazaire", "44600"], ["Rezé", "44400"]],
+  "59": [["Lille", "59000"], ["Roubaix", "59100"], ["Dunkerque", "59140"]],
+  "69": [["Lyon", "69003"], ["Villeurbanne", "69100"], ["Vénissieux", "69200"]],
+  "83": [["Toulon", "83000"], ["Fréjus", "83600"], ["Hyères", "83400"]],
+};
+
+const BULK: { name: string; type: Seed["type"]; deps: string[] }[] = [
+  { name: "Régie Lumière Sud", type: "regie", deps: ["13", "83", "34"] },
+  { name: "Contact Énergie Nord", type: "regie", deps: ["59", "44"] },
+  { name: "Appel Solaire Conseil", type: "regie", deps: ["31", "33", "34"] },
+  { name: "Lucas Bernard EI", type: "commercial", deps: ["69", "13"] },
+  { name: "Sophie Lambert Conseil", type: "commercial", deps: ["44", "33"] },
+  { name: "Énergie Verte Rhône", type: "installateur", deps: ["69", "13"] },
+  { name: "Thermo Confort Ouest", type: "installateur", deps: ["44", "33"] },
+  { name: "Soleil du Midi Install", type: "installateur", deps: ["31", "34", "13"] },
+  { name: "Nord PAC Services", type: "installateur", deps: ["59"] },
+  { name: "Pose Pro Méditerranée", type: "equipe_pose", deps: ["13", "83", "34"] },
+  { name: "Équipe Volta Lyon", type: "equipe_pose", deps: ["69"] },
+  { name: "Atlantique Pose Solaire", type: "equipe_pose", deps: ["44", "33"] },
+  { name: "Toulouse Pose Express", type: "equipe_pose", deps: ["31"] },
+  { name: "Flandres Installation", type: "equipe_pose", deps: ["59"] },
+];
+
+async function seedBulk() {
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const ids: { id: string; uid: string; type: Seed["type"]; deps: string[] }[] = [];
+  for (const [i, c] of BULK.entries()) {
+    const email = `demo${i + 1}@horszone.test`;
+    const uid = await user(email, `Contact ${c.name}`);
+    const siren = demoSiren(i + 1);
+    const verified = i !== 4 && i !== 13; // two companies still waiting for verification
+    const products = c.type === "equipe_pose" ? (["pv", "batterie"] as const) : (["pv", "pac", "batterie"] as const);
+    const { data: company, error } = await db
+      .from("companies")
+      .upsert({ siren, name: c.name, type: c.type, status: verified ? "verified" : "pending", products: [...products], created_by: uid }, { onConflict: "siren" })
+      .select()
+      .single();
+    if (error) throw error;
+    await db.from("company_members").upsert({ company_id: company.id, user_id: uid, role: "owner" });
+    await db.from("company_departments").delete().eq("company_id", company.id);
+    await db.from("company_departments").insert(c.deps.map((d) => ({ company_id: company.id, department: d })));
+    await db.from("documents").delete().eq("company_id", company.id);
+    const types = c.type === "installateur" || c.type === "equipe_pose" ? ["kbis", "urssaf", "rc_pro", "decennale", "rge"] : ["kbis", "urssaf", "rc_pro"];
+    for (const t of types) {
+      const path = `${company.id}/${t}-demo.pdf`;
+      await db.storage.from("documents").upload(path, MINI_PDF, { contentType: "application/pdf", upsert: true });
+      await db.from("documents").insert({
+        company_id: company.id, type: t as never, storage_path: path, file_name: `${t}.pdf`,
+        issued_on: t === "kbis" || t === "urssaf" ? day(-15) : null,
+        expires_on: t === "kbis" ? day(75) : t === "urssaf" ? day(165) : day(200 + i),
+        rge_qualification: t === "rge" ? (i % 2 ? "QualiPAC" : "QualiPV") : null,
+        status: verified ? "approved" : "pending", uploaded_by: uid,
+      });
+    }
+    if (c.type === "equipe_pose") {
+      await db.from("crew_profiles").upsert({ company_id: company.id, installers_count: 2 + (i % 3), vehicles_count: 1 + (i % 2), job_types: ["pv", "batterie"], description: `${c.name} : pose soignée, chantiers propres.` });
+      await db.from("crew_availability").delete().eq("company_id", company.id);
+      await db.from("crew_availability").insert({ company_id: company.id, department: c.deps[0], date_from: day(2 + i), date_to: day(6 + i) });
+    }
+    ids.push({ id: company.id, uid, type: c.type, deps: c.deps });
+  }
+
+  // 44 more RDV (50 in total with the 6 above) and 16 more jobs (20 in total).
+  const publishers = ids.filter((c) => c.type === "regie" || c.type === "commercial");
+  await db.from("appointments").delete().in("company_id", publishers.map((p) => p.id));
+  const products = ["pv", "pac", "batterie", "pv", "autre"] as const;
+  const origins = ["formulaire_web", "recommandation", "salon", "rappel_client"] as const;
+  const names = ["M. Martin", "Mme Bernard", "M. Thomas", "Mme Robert", "M. Richard", "Mme Durand", "M. Dubois", "Mme Laurent"];
+  const takers = ids.filter((c) => c.type === "installateur");
+  for (let i = 0; i < 44; i++) {
+    const pub = publishers[i % publishers.length];
+    const dep = pub.deps[i % pub.deps.length];
+    const [city, cp] = CITIES[dep][i % 3];
+    const startsAt = new Date(Date.now() + ((i % 12) - 2) * 86_400_000);
+    startsAt.setUTCHours(8 + (i % 8), 0, 0, 0);
+    const past = startsAt.getTime() < Date.now();
+    const taker = takers.find((t) => t.deps.includes(dep));
+    const claimed = taker && (past || i % 4 === 0);
+    const { data: a, error } = await db.from("appointments").insert({
+      company_id: pub.id, created_by: pub.uid, starts_at: startsAt.toISOString(), department: dep, city, postal_code: cp,
+      product: products[i % products.length], housing_type: i % 7 === 0 ? "appartement" : "maison", is_owner: i % 9 !== 0,
+      income_bracket: (["tres_modeste", "modeste", "intermediaire", "superieur", "inconnu"] as const)[i % 5],
+      energy_bill_monthly: 90 + (i % 10) * 20, commission: i % 3 === 0 ? null : `${150 + (i % 6) * 50} € si signé`,
+      origin: origins[i % origins.length], consent_at: new Date(Math.min(startsAt.getTime() - 5 * 86_400_000, Date.now() - 3_600_000)).toISOString(),
+      consent_channel: i % 2 ? "formulaire_web" : "telephone_entrant", consent_third_party: true,
+      status: claimed ? (past ? "done" : "claimed") : past ? "expired" : "open",
+      claimed_by_company: claimed ? taker!.id : null, claimed_by_user: claimed ? taker!.uid : null,
+      claimed_at: claimed ? new Date(startsAt.getTime() - 2 * 86_400_000).toISOString() : null,
+      outcome: claimed && past ? ((["honore", "signe", "honore", "client_absent"] as const)[i % 4]) : null,
+      outcome_at: claimed && past ? startsAt.toISOString() : null,
+    }).select("id").single();
+    if (error) throw error;
+    await db.from("appointment_contacts").insert({
+      appointment_id: a.id,
+      ciphertext: encryptContact({ name: names[i % names.length], phone: `06 ${String(10 + i).padStart(2, "0")} 20 30 40`, address: `${i + 3} avenue de la République, ${cp} ${city}` }),
+      purge_after: new Date(startsAt.getTime() + 90 * 86_400_000).toISOString().slice(0, 10),
+    });
+    if (claimed) await db.from("appointment_claims").insert({ appointment_id: a.id, company_id: taker!.id, user_id: taker!.uid, claimed_at: new Date(startsAt.getTime() - 2 * 86_400_000).toISOString() });
+  }
+
+  const installers = ids.filter((c) => c.type === "installateur");
+  await db.from("jobs").delete().in("company_id", installers.map((p) => p.id));
+  const jobTypes = ["pv", "pac_air_eau", "batterie", "pv", "pac_air_air"] as const;
+  for (let i = 0; i < 16; i++) {
+    const inst = installers[i % installers.length];
+    const dep = inst.deps[i % inst.deps.length];
+    const [city, cp] = CITIES[dep][(i + 1) % 3];
+    const jt = jobTypes[i % jobTypes.length];
+    const { error } = await db.from("jobs").insert({
+      company_id: inst.id, created_by: inst.uid, job_type: jt,
+      power_or_model: jt === "pv" ? `${3 + (i % 7)} kWc` : jt === "batterie" ? "Batterie 10 kWh" : "PAC 8 kW",
+      department: dep, city, postal_code: cp, date_from: day(3 + i), date_to: day(10 + i), duration_days: 1 + (i % 3),
+      price_eur: 600 + i * 150, is_aided: i % 3 === 0, aid_types: i % 3 === 0 ? ["cee"] : [], building_type: "maison_individuelle",
+      publisher_rank: i % 4 === 0 ? 1 : 0, material_provided: i % 2 === 0,
+    });
+    if (error) throw error;
+  }
 }
 
 main().catch((e) => {

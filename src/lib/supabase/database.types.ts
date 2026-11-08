@@ -592,6 +592,9 @@ isOneToOne: true
 "post_system_message":
 { Args: { "p_appointment": string,"p_body": string }; Returns: undefined
                            },
+"prepare_account_deletion":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "publish_appointment":
 { Args: { "p_city": string,"p_commission": string,"p_consent_at": string,"p_consent_channel": Database["public"]['Enums']["consent_channel"],"p_consent_third_party": boolean,"p_contact_ciphertext": string,"p_department": string,"p_energy_bill_monthly": number,"p_housing_type": Database["public"]['Enums']["housing_type"],"p_income_bracket": Database["public"]['Enums']["income_bracket"],"p_is_owner": boolean,"p_notes": string,"p_origin": Database["public"]['Enums']["appointment_origin"],"p_origin_details": string,"p_postal_code": string,"p_product": Database["public"]['Enums']["product"],"p_starts_at": string }; Returns: string
                            },

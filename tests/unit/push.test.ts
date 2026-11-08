@@ -8,8 +8,8 @@ vi.mock("web-push", () => ({ setVapidDetails: vi.fn(), sendNotification: (...arg
 type Row = Record<string, unknown>;
 const tables: Record<string, Row[]> = {};
 function query(table: string) {
-  let rows = () => tables[table];
-  let filters: ((r: Row) => boolean)[] = [];
+  const rows = () => tables[table];
+  const filters: ((r: Row) => boolean)[] = [];
   let update: Row | null = null;
   let del = false;
   const api = {
@@ -27,7 +27,6 @@ function query(table: string) {
       res({ data: matched.map((r) => ({ ...r })) });
     },
   };
-  void rows; void filters;
   return api;
 }
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: query }) }));

@@ -160,6 +160,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
 
       <section className="flex flex-col gap-3 border-t border-line pt-6">
         <p className="text-muted">Connecté avec {viewer.email}</p>
+        <ButtonLink href="/compte/donnees" variant="secondary">Mes données personnelles (export, suppression)</ButtonLink>
         <form action={signOutAction}>
           <Button variant="secondary" type="submit" className="w-full">Me déconnecter</Button>
         </form>
