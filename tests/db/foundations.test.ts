@@ -216,3 +216,26 @@ describe("members and invitations", () => {
     expect(error?.message).toMatch(/introuvable/);
   });
 });
+
+describe("free launch mode", () => {
+  it("switching free mode off blocks claims for companies without a subscription, without redeploying", async () => {
+    const admin = await makeAdmin();
+    const owner = await newCompanyOwner("free");
+    await service.from("companies").update({ status: "verified" }).eq("id", owner.companyId);
+    await service.from("documents").insert(
+      (["kbis", "urssaf", "rc_pro"] as const).map((t) => ({
+        company_id: owner.companyId, type: t, storage_path: `${owner.companyId}/${t}.pdf`, expires_on: "2099-01-01", status: "approved" as const,
+      })),
+    );
+    const can = async () => (await owner.client.rpc("company_can_claim", { target: owner.companyId })).data;
+    expect(await can()).toBe(true);
+    await admin.client.rpc("admin_set_setting", { p_key: "launch_free_mode", p_value: false });
+    try {
+      expect(await can()).toBe(false);
+      await service.from("subscriptions").insert({ company_id: owner.companyId, status: "active" });
+      expect(await can()).toBe(true);
+    } finally {
+      await admin.client.rpc("admin_set_setting", { p_key: "launch_free_mode", p_value: true });
+    }
+  });
+});

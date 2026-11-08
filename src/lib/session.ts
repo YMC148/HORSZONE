@@ -20,6 +20,8 @@ export type Viewer = {
   /** Subset of missingDocuments that the company still has to send (nothing pending review). */
   documentsToSend: Database["public"]["Enums"]["document_type"][];
   canClaim: boolean;
+  /** Free launch mode is on, or the company has an active subscription. */
+  hasAccess: boolean;
 };
 
 /** Loads the logged-in user with their company. Memoised per request. */
@@ -38,15 +40,18 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   let missingDocuments: Viewer["missingDocuments"] = [];
   let documentsToSend: Viewer["documentsToSend"] = [];
   let canClaim = false;
+  let hasAccess = false;
 
   if (company) {
     const today = new Date().toISOString().slice(0, 10);
-    const [deps, missing, claim, pending] = await Promise.all([
+    const [deps, missing, claim, pending, access] = await Promise.all([
       supabase.from("company_departments").select("department").eq("company_id", company.id),
       supabase.rpc("missing_documents", { target: company.id }),
       supabase.rpc("company_can_claim", { target: company.id }),
       supabase.from("documents").select("type").eq("company_id", company.id).eq("status", "pending").gte("expires_on", today),
+      supabase.rpc("company_has_access", { target: company.id }),
     ]);
+    hasAccess = access.data === true;
     departments = (deps.data ?? []).map((d) => d.department).sort();
     missingDocuments = missing.data ?? [];
     const pendingTypes = new Set((pending.data ?? []).map((d) => d.type));
@@ -64,6 +69,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     missingDocuments,
     documentsToSend,
     canClaim,
+    hasAccess,
   };
 });
 

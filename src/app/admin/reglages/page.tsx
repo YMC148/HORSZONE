@@ -22,12 +22,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/r
           <label className="flex items-center justify-between gap-4">
             <span>
               <span className="block font-semibold">Mode lancement gratuit</span>
-              <span className="text-sm text-muted">Activé : pas besoin d&apos;abonnement pour prendre des RDV.</span>
+              <span className="text-sm text-muted">Activé : pas besoin d&apos;abonnement pour prendre des RDV et des chantiers.</span>
+              <span className="mt-1 block text-sm text-warning">
+                Ne le désactive pas tant que l&apos;abonnement Stripe n&apos;est pas branché : plus personne ne pourrait prendre de RDV
+                ni de chantier.
+              </span>
             </span>
             <input type="checkbox" name="launch_free_mode" defaultChecked={free} className="size-7 accent-[var(--brand)]" />
           </label>
         </Card>
-        <Field label="Prix de l'abonnement mensuel (€ TTC)" htmlFor="price" hint="Utilisé à l'étape 4 (paiement Stripe).">
+        <Field label="Prix de l'abonnement mensuel (€ TTC)" htmlFor="price" hint="Servira quand l'abonnement Stripe sera branché.">
           <input id="price" name="subscription_price" inputMode="decimal" defaultValue={price} className={inputClass} />
         </Field>
         <Field

@@ -31,6 +31,14 @@ export function ClaimStatus({ viewer }: { viewer: Viewer }) {
     );
   }
 
+  if (c.status === "verified" && !viewer.hasAccess) {
+    return (
+      <Banner tone="wait" title="Abonnement nécessaire">
+        Ton entreprise est vérifiée. Pour prendre des RDV et des chantiers, il faut un abonnement actif.
+      </Banner>
+    );
+  }
+
   return (
     <Banner tone="wait" title="Vérification en cours">
       Merci, on a tout reçu. On contrôle ton entreprise sous 24 h ouvrées. Tu peux déjà consulter les annonces ; tu pourras en

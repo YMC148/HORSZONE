@@ -10,7 +10,7 @@ Next.js (App Router) + TypeScript + Tailwind · Supabase (Postgres, Auth, Storag
 | 1. Fondations | PWA, connexion par code e-mail, entreprises, membres, justificatifs, back-office de vérification | ✅ |
 | 2. Bourse RDV | publication, fil temps réel, prise atomique, coordonnées chiffrées, messagerie, signalements | ✅ |
 | 3. Bourse Chantiers | publication, règles RGE et rang de sous-traitance, profils et disponibilités des équipes, prise atomique, suivi avec photos | ✅ |
-| 4. Abonnement Stripe | | à faire |
+| 4. Abonnement | V1 gratuite (mode lancement) ; emplacement prêt pour Stripe (`subscriptions`, `stripe_events`) | ⏸ reporté |
 | 5. Push, alertes d'expiration, tableau de bord | | à faire |
 | 6. Finitions, RGPD, démo, déploiement | | à faire |
 
@@ -55,6 +55,8 @@ Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne
 - **Chantiers** : `publish_job()` refuse un chantier aidé en maison individuelle si le preneur serait au rang 3 ou plus ;
   `claim_job()` exige un RGE validé et non expiré couvrant le type de pose (`rge_covers()`) pour tout chantier aidé.
   L'équipe ne peut démarrer qu'après que le donneur d'ordre a confirmé avoir informé son client de la sous-traitance.
+- **Accès** : `company_can_claim()` = entreprise vérifiée + justificatifs valides + `company_has_access()`
+  (mode lancement gratuit activé, ou abonnement actif). Brancher Stripe = écrire dans `subscriptions` depuis le webhook.
 - **Signalements** : aucune sanction automatique ; l'admin décide (avertissement, suspension, radiation).
 
 - `supabase/migrations/` — schéma, règles d'accès (RLS sur toutes les tables), fonctions métier.
