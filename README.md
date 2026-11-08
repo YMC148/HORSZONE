@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hors Zone
 
-## Getting Started
+Bourse B2B des RDV et chantiers « hors zone » pour la filière EnR (PV, PAC, batterie).
+Next.js (App Router) + TypeScript + Tailwind · Supabase (Postgres, Auth, Storage, Realtime) · PWA.
 
-First, run the development server:
+## État
+
+| Étape | Contenu | Statut |
+|---|---|---|
+| 1. Fondations | PWA, connexion par code e-mail, entreprises, membres, justificatifs, back-office de vérification | ✅ |
+| 2. Bourse RDV | publication, fil temps réel, prise atomique, coordonnées chiffrées, messagerie, signalements | à faire |
+| 3. Bourse Chantiers | | à faire |
+| 4. Abonnement Stripe | | à faire |
+| 5. Push, alertes d'expiration, tableau de bord | | à faire |
+| 6. Finitions, RGPD, démo, déploiement | | à faire |
+
+## Lancer en local
+
+Prérequis : Node 20+, Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start          # base locale + e-mails de test (Mailpit)
+cp .env.example .env.local  # puis colle les clés affichées par `npx supabase status`
+npm run db:reset            # applique les migrations + données de démo
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Connexion : saisis un e-mail, le code à 6 chiffres arrive dans Mailpit (http://127.0.0.1:54324).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Comptes de démo : `admin@horszone.test` (admin), `regie@horszone.test`, `commercial@horszone.test`
+(vérifiés), `installateur@horszone.test` (documents à contrôler), `pose@horszone.test` (sans documents).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Donner les droits admin à un compte existant : `npm run make-admin -- email@exemple.fr`
 
-## Learn More
+## Tests
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test                    # logique + sécurité de la base (RLS), sur la base locale
+npm run build && npm run test:e2e   # parcours complet dans un navigateur, écran 360 px
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Variables d'environnement
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne doit jamais être exposée.
 
-## Deploy on Vercel
+## Architecture
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `supabase/migrations/` — schéma, règles d'accès (RLS sur toutes les tables), fonctions métier.
+  Les décisions sensibles (création d'entreprise, validation, droit de prise) sont des fonctions Postgres :
+  elles s'appliquent même si quelqu'un appelle l'API directement.
+- `company_can_claim()` — seule source de vérité du droit de prendre un RDV/chantier
+  (entreprise vérifiée + tous les justificatifs validés et non expirés ; l'abonnement s'ajoute à l'étape 4).
+- `src/lib/session.ts` — utilisateur connecté et son entreprise.
+- `src/lib/verification/` — emplacement prévu pour la vérification automatique SIREN / RGE (manuelle en V1).
+- `src/proxy.ts` — rafraîchit la session et renvoie les visiteurs non connectés vers `/connexion`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Déploiement (Vercel + Supabase)
+
+Détaillé à l'étape 6. En résumé : projet Supabase en région UE (Paris), `npx supabase db push`,
+modèle d'e-mail « Magic Link » avec `{{ .Token }}`, variables d'environnement dans Vercel, région Vercel `cdg1`.

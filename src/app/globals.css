@@ -1,26 +1,57 @@
 @import "tailwindcss";
 
+/* Hors Zone — dark, high-contrast theme taken from the logo. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #111215;
+  --surface: #1b1d22;
+  --surface-2: #24272e;
+  --border: #33373f;
+  --text: #f4f5f6;
+  --muted: #b3b8c0; /* AA on --bg and --surface */
+  --brand: #34c26a; /* logo green */
+  --brand-strong: #2aa85a;
+  --brand-ink: #06210f; /* text on brand buttons */
+  --gold: #d6ad6b;
+  --danger: #ff6b6b;
+  --warning: #f5b94a;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-size: 17px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Native inputs readable in sunlight */
+input,
+select,
+textarea {
+  font-size: 17px;
 }
