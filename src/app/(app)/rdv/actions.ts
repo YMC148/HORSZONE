@@ -1,5 +1,6 @@
 "use server";
 
+import { schedulePush } from "@/lib/after-push";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -48,6 +49,7 @@ const publishSchema = z
   });
 
 export async function publishAppointmentAction(_prev: PublishState, formData: FormData): Promise<PublishState> {
+  schedulePush();
   await requireMember();
   const values = Object.fromEntries([...formData.entries()].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)]));
   const parsed = publishSchema.safeParse(values);
@@ -92,6 +94,7 @@ export async function publishAppointmentAction(_prev: PublishState, formData: Fo
 }
 
 export async function claimAppointmentAction(id: string): Promise<SimpleResult> {
+  schedulePush();
   const supabase = await createClient();
   const { error } = await supabase.rpc("claim_appointment", { p_appointment: id });
   if (error) return { error: friendlyError(error) };
@@ -113,6 +116,7 @@ async function run(id: string, call: () => PromiseLike<{ error: { message?: stri
 }
 
 export async function releaseAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const { id, text } = idAndText(fd, "reason");
   const supabase = await createClient();
   const res = await run(id, () => supabase.rpc("release_appointment", { p_appointment: id, p_reason: text }), "RDV rendu.");
@@ -121,12 +125,14 @@ export async function releaseAction(_p: SimpleResult, fd: FormData): Promise<Sim
 }
 
 export async function cancelAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const { id, text } = idAndText(fd, "reason");
   const supabase = await createClient();
   return run(id, () => supabase.rpc("cancel_appointment", { p_appointment: id, p_reason: text }), "RDV annulé.");
 }
 
 export async function rescheduleAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const id = String(fd.get("id") ?? "");
   const date = String(fd.get("date") ?? "");
   const time = String(fd.get("time") ?? "");
@@ -140,6 +146,7 @@ export async function rescheduleAction(_p: SimpleResult, fd: FormData): Promise<
 }
 
 export async function outcomeAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const { id, text } = idAndText(fd, "details");
   const outcome = z.enum(["honore", "signe", "client_absent", "fausses_infos"]).safeParse(fd.get("outcome"));
   if (!outcome.success) return { error: "Choisis comment s'est passé le RDV." };
@@ -151,6 +158,7 @@ export async function outcomeAction(_p: SimpleResult, fd: FormData): Promise<Sim
 }
 
 export async function reportAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const { id, text } = idAndText(fd, "details");
   const kind = z.enum(["rdv_non_honore", "comportement", "fausses_infos", "autre"]).safeParse(fd.get("kind"));
   if (!kind.success) return { error: "Choisis le motif du signalement." };

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AIDS, JOB_STATUS, JOB_TYPES, formatEuros, type JobStatus, type JobType } from "@/lib/domain/labels";
 import { Badge } from "@/components/ui";
+import { ReliabilityBadge } from "@/components/reliability";
+import type { Reliability } from "@/lib/reliability";
 
 export type JobCardData = {
   id: string;
@@ -16,6 +18,7 @@ export type JobCardData = {
   aid_types: string[];
   status: JobStatus;
   proposed_to?: string | null;
+  company_id?: string;
   publisher?: { name: string; status: string } | null;
 };
 
@@ -23,7 +26,7 @@ export function formatDay(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 }
 
-export function JobCard({ j, showStatus = false }: { j: JobCardData; showStatus?: boolean }) {
+export function JobCard({ j, showStatus = false, reliability }: { j: JobCardData; showStatus?: boolean; reliability?: Reliability }) {
   const window = j.date_from === j.date_to ? `le ${formatDay(j.date_from)}` : `du ${formatDay(j.date_from)} au ${formatDay(j.date_to)}`;
   return (
     <Link href={`/chantiers/${j.id}`} className="block rounded-2xl border border-line bg-surface p-4 hover:border-muted active:bg-surface-2">
@@ -39,7 +42,10 @@ export function JobCard({ j, showStatus = false }: { j: JobCardData; showStatus?
         {j.is_aided ? <Badge tone="neutral">Aidé : {j.aid_types.map((a) => AIDS[a]).join(", ")} · RGE requis</Badge> : null}
       </div>
       {j.publisher ? (
-        <p className="mt-2 text-sm text-muted">{j.publisher.name}{j.publisher.status === "verified" ? <span className="text-brand"> ✓</span> : null}</p>
+        <p className="mt-2 text-sm text-muted">
+          {j.publisher.name}{j.publisher.status === "verified" ? <span className="text-brand"> ✓</span> : null}
+          {!showStatus ? <> · <ReliabilityBadge r={reliability} /></> : null}
+        </p>
       ) : null}
     </Link>
   );

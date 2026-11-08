@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { subscribeWithSession } from "@/lib/supabase/realtime";
 import { Button } from "@/components/ui";
+import { sendMessageAction } from "@/app/(app)/message-actions";
 
 export type ChatMessage = {
   id: number;
@@ -15,7 +16,6 @@ export type ChatMessage = {
 export function Chat({
   parent,
   myCompanyId,
-  myUserId,
   initial,
   names,
   readOnly,
@@ -23,7 +23,6 @@ export function Chat({
   /** The RDV or job this conversation belongs to. */
   parent: { kind: "appointment" | "job"; id: string };
   myCompanyId: string;
-  myUserId: string;
   initial: ChatMessage[];
   names: Record<string, string>;
   readOnly?: boolean;
@@ -44,21 +43,14 @@ export function Chat({
   const parentId = parent.id;
 
   useEffect(() => {
-    const supabase = createClient();
-    const ch = supabase
-      .channel(`chat-${parentId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `${column}=eq.${parentId}` },
-        (payload) => {
+    return subscribeWithSession((supabase) =>
+      supabase
+        .channel(`chat-${parentId}-${crypto.randomUUID().slice(0, 8)}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `${column}=eq.${parentId}` }, (payload) => {
           const m = payload.new as ChatMessage;
           setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-        },
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(ch);
-    };
+        }),
+    );
   }, [column, parentId]);
 
   useEffect(() => {
@@ -71,20 +63,11 @@ export function Chat({
     if (!body) return;
     setSending(true);
     setError(null);
-    const { data, error } = await createClient()
-      .from("messages")
-      .insert({
-        ...(parent.kind === "appointment" ? { appointment_id: parentId } : { job_id: parentId }),
-        sender_user: myUserId,
-        sender_company: myCompanyId,
-        body,
-      })
-      .select("id, body, created_at, is_system, sender_company")
-      .single();
+    const res = await sendMessageAction({ kind: parent.kind, id: parentId, body });
     setSending(false);
-    if (error) return setError("Message non envoyé. Vérifie ta connexion et réessaie.");
+    if ("error" in res) return setError(res.error ?? "Message non envoyé.");
     setText("");
-    setMessages((prev) => (prev.some((x) => x.id === data.id) ? prev : [...prev, data]));
+    setMessages((prev) => (prev.some((x) => x.id === res.message.id) ? prev : [...prev, res.message]));
   }
 
   return (

@@ -7,6 +7,8 @@ import { departmentLabel } from "@/lib/domain/departments";
 import { AIDS, BUILDINGS, JOB_STATUS, JOB_TYPES, formatEuros } from "@/lib/domain/labels";
 import { Badge, Banner, Card } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
+import { ReliabilityBadge } from "@/components/reliability";
+import { getReliability } from "@/lib/reliability";
 import { ClaimButton } from "@/components/claim-button";
 import { Chat } from "@/components/chat";
 import { formatDay } from "@/components/job-card";
@@ -64,6 +66,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/chan
   const names: Record<string, string> = {};
   if (j.publisher) names[j.publisher.id] = j.publisher.name;
   if (j.taker) names[j.taker.id] = j.taker.name;
+  const reliability = await getReliability([j.company_id, j.claimed_by_company]);
   const stepIndex = STEPS.indexOf(j.status as (typeof STEPS)[number]);
   const takerRank = j.publisher_rank + 1;
 
@@ -96,7 +99,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/chan
         {j.notes ? <p className="whitespace-pre-wrap border-t border-line pt-3">{j.notes}</p> : null}
         <p className="text-sm text-muted">
           Donneur d&apos;ordre : {j.publisher?.name}{j.publisher?.status === "verified" ? <span className="text-brand"> ✓ vérifié</span> : null}
-          {j.taker ? <> · Sous-traitant : {j.taker.name}</> : null}
+          {" · "}<ReliabilityBadge r={reliability.get(j.company_id)} />
+          {j.taker ? <><br />Sous-traitant : {j.taker.name} · <ReliabilityBadge r={reliability.get(j.taker.id)} /></> : null}
         </p>
         {j.client_informed_at ? <p className="text-sm text-muted">✓ Client informé de la sous-traitance le {new Date(j.client_informed_at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</p> : null}
       </Card>
@@ -128,7 +132,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/chan
       ) : null}
 
       {participant && j.claimed_by_company ? (
-        <Chat parent={{ kind: "job", id: j.id }} myCompanyId={viewer.company.id} myUserId={viewer.userId} initial={messages ?? []} names={names} readOnly={j.status === "cancelled"} />
+        <Chat parent={{ kind: "job", id: j.id }} myCompanyId={viewer.company.id} initial={messages ?? []} names={names} readOnly={j.status === "cancelled"} />
       ) : null}
 
       {participant ? (

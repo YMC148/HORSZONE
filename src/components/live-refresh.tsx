@@ -2,30 +2,38 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { subscribeWithSession } from "@/lib/supabase/realtime";
+
+type Table = "appointments" | "messages" | "jobs" | "notifications";
 
 /**
  * Re-renders the current server page when rows change in Postgres.
  * Realtime applies RLS, so a user only gets events for rows they may see.
  */
-export function LiveRefresh({ table, filter, channel }: { table: "appointments" | "messages" | "jobs"; filter?: string; channel: string }) {
+export function LiveRefresh({ table, filter, channel }: { table: Table; filter?: string; channel: string }) {
   const router = useRouter();
+  const routerRef = useRef(router);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const supabase = createClient();
-    const ch = supabase
-      .channel(channel)
-      .on("postgres_changes", { event: "*", schema: "public", table, ...(filter ? { filter } : {}) }, () => {
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => router.refresh(), 300);
-      })
-      .subscribe();
+    routerRef.current = router;
+  }, [router]);
+
+  useEffect(() => {
+    // Unique topic per mount: re-subscribing under the same name while the old one is leaving can be refused.
+    const unsubscribe = subscribeWithSession((supabase) =>
+      supabase
+        .channel(`${channel}-${crypto.randomUUID().slice(0, 8)}`)
+        .on("postgres_changes", { event: "*", schema: "public", table, ...(filter ? { filter } : {}) }, () => {
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = setTimeout(() => routerRef.current.refresh(), 300);
+        }),
+    );
     return () => {
       if (timer.current) clearTimeout(timer.current);
-      supabase.removeChannel(ch);
+      unsubscribe();
     };
-  }, [router, table, filter, channel]);
+  }, [table, filter, channel]);
 
   return null;
 }

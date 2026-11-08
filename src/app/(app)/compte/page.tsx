@@ -6,6 +6,7 @@ import { DOCUMENT_RULES, daysUntil, requiredDocumentTypes } from "@/lib/domain/d
 import { ClaimStatus } from "@/components/claim-status";
 import { Badge, Banner, Button, ButtonLink, Card, PageTitle } from "@/components/ui";
 import { DepartmentsForm, InviteForm } from "./forms";
+import { PushToggle } from "@/components/push-toggle";
 import { removeMemberAction, revokeInvitationAction, signOutAction } from "./actions";
 
 export const metadata: Metadata = { title: "Mon compte" };
@@ -100,6 +101,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
             </Card>
           );
         })}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold">Notifications</h2>
+        <PushToggle newListings={viewer.profile?.notify_new_listings ?? true} />
       </section>
 
       <section className="flex flex-col gap-3">

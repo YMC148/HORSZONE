@@ -239,14 +239,14 @@ isOneToOne: true
                   ]
                 },"documents": {
                   Row: {
-                    "company_id": string,"created_at": string,"expires_on": string,"file_name": string | null,"id": string,"issued_on": string | null,"review_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"rge_qualification": string | null,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"type": Database["public"]['Enums']["document_type"],"uploaded_by": string | null
+                    "company_id": string,"created_at": string,"expires_on": string,"expiry_alert_sent_at": string | null,"file_name": string | null,"id": string,"issued_on": string | null,"review_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"rge_qualification": string | null,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"type": Database["public"]['Enums']["document_type"],"uploaded_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"expires_on": string,"file_name"?: string | null,"id"?: string,"issued_on"?: string | null,"review_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"rge_qualification"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path": string,"type": Database["public"]['Enums']["document_type"],"uploaded_by"?: string | null
+                    "company_id": string,"created_at"?: string,"expires_on": string,"expiry_alert_sent_at"?: string | null,"file_name"?: string | null,"id"?: string,"issued_on"?: string | null,"review_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"rge_qualification"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path": string,"type": Database["public"]['Enums']["document_type"],"uploaded_by"?: string | null
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"expires_on"?: string,"file_name"?: string | null,"id"?: string,"issued_on"?: string | null,"review_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"rge_qualification"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string,"type"?: Database["public"]['Enums']["document_type"],"uploaded_by"?: string | null
+                    "company_id"?: string,"created_at"?: string,"expires_on"?: string,"expiry_alert_sent_at"?: string | null,"file_name"?: string | null,"id"?: string,"issued_on"?: string | null,"review_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"rge_qualification"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string,"type"?: Database["public"]['Enums']["document_type"],"uploaded_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -347,16 +347,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"profiles": {
+                },"notifications": {
                   Row: {
-                    "created_at": string,"email": string | null,"full_name": string | null,"id": string,"is_admin": boolean,"last_department": string | null,"phone": string | null
+                    "body": string,"created_at": string,"id": number,"kind": string,"push_status": string,"read_at": string | null,"title": string,"url": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id": string,"is_admin"?: boolean,"last_department"?: string | null,"phone"?: string | null
+                    "body"?: string,"created_at"?: string,"id"?: never,"kind": string,"push_status"?: string,"read_at"?: string | null,"title": string,"url"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"is_admin"?: boolean,"last_department"?: string | null,"phone"?: string | null
+                    "body"?: string,"created_at"?: string,"id"?: never,"kind"?: string,"push_status"?: string,"read_at"?: string | null,"title"?: string,"url"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"email": string | null,"full_name": string | null,"id": string,"is_admin": boolean,"last_department": string | null,"notify_new_listings": boolean,"phone": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id": string,"is_admin"?: boolean,"last_department"?: string | null,"notify_new_listings"?: boolean,"phone"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"is_admin"?: boolean,"last_department"?: string | null,"notify_new_listings"?: boolean,"phone"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": number,"p256dh": string,"user_agent": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: never,"p256dh": string,"user_agent"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: never,"p256dh"?: string,"user_agent"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -497,6 +525,11 @@ isOneToOne: true
 "company_has_valid_rge":
 { Args: { "jt": Database["public"]['Enums']["job_type"],"target": string }; Returns: boolean
                            },
+"company_reliability":
+{ Args: { "p_companies": (string)[] }; Returns: {
+              "company_id": string,"completed": number,"sanctioned": number,"score": number
+            }[]
+                           },
 "company_type_of":
 { Args: { "target": string }; Returns: Database["public"]['Enums']["company_type"]
                            },
@@ -505,6 +538,9 @@ isOneToOne: true
                            },
 "create_company":
 { Args: { "p_departments": (string)[],"p_name": string,"p_phone": string,"p_products": (Database["public"]['Enums']["product"])[],"p_siren": string,"p_terms_version": string,"p_type": Database["public"]['Enums']["company_type"] }; Returns: string
+                           },
+"document_expiry_alerts":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "expire_appointments":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -537,6 +573,15 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: {
               "company_id": string,"company_name": string,"id": string
             }[]
+                           },
+"notify_admins":
+{ Args: { "p_body": string,"p_kind": string,"p_title": string,"p_url": string }; Returns: undefined
+                           },
+"notify_company":
+{ Args: { "p_body": string,"p_company": string,"p_except_user"?: string,"p_kind": string,"p_title": string,"p_url": string }; Returns: undefined
+                           },
+"notify_new_listing":
+{ Args: { "p_body": string,"p_department": string,"p_kind": string,"p_only_company": string,"p_publisher": string,"p_title": string,"p_types": (Database["public"]['Enums']["company_type"])[],"p_url": string }; Returns: undefined
                            },
 "paris_time":
 { Args: { "ts": string }; Returns: string

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { formatSlot, relativeDay } from "@/lib/domain/time";
 import { APPOINTMENT_STATUS, HOUSING, PRODUCTS, type AppointmentStatus, type HousingType, type Product } from "@/lib/domain/labels";
 import { Badge } from "@/components/ui";
+import { ReliabilityBadge } from "@/components/reliability";
+import type { Reliability } from "@/lib/reliability";
 
 export type AppointmentCardData = {
   id: string;
@@ -12,10 +14,11 @@ export type AppointmentCardData = {
   housing_type: HousingType;
   commission: string | null;
   status: AppointmentStatus;
+  company_id?: string;
   publisher?: { name: string; status: string } | null;
 };
 
-export function AppointmentCard({ a, showStatus = false }: { a: AppointmentCardData; showStatus?: boolean }) {
+export function AppointmentCard({ a, showStatus = false, reliability }: { a: AppointmentCardData; showStatus?: boolean; reliability?: Reliability }) {
   const rel = relativeDay(a.starts_at);
   return (
     <Link
@@ -44,6 +47,7 @@ export function AppointmentCard({ a, showStatus = false }: { a: AppointmentCardD
           <p className="shrink-0 text-right text-sm text-muted">
             {a.publisher.name}
             {a.publisher.status === "verified" ? <span className="text-brand"> ✓</span> : null}
+            {!showStatus ? <span className="block text-xs"><ReliabilityBadge r={reliability} /></span> : null}
           </p>
         ) : null}
       </div>

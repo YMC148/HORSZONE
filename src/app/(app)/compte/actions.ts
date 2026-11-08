@@ -1,5 +1,6 @@
 "use server";
 
+import { schedulePush } from "@/lib/after-push";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -11,12 +12,14 @@ import { computeExpiry, DOCUMENT_RULES } from "@/lib/domain/documents";
 export type ActionResult = { ok?: boolean; error?: string } | null;
 
 export async function signOutAction() {
+  schedulePush();
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/connexion");
 }
 
 export async function updateDepartmentsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  schedulePush();
   const deps = formData.getAll("departments").map(String).filter(isValidDepartment);
   if (deps.length === 0) return { error: "Choisis au moins un département." };
   const supabase = await createClient();
@@ -27,6 +30,7 @@ export async function updateDepartmentsAction(_prev: ActionResult, formData: For
 }
 
 export async function inviteMemberAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  schedulePush();
   const viewer = await requireMember();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!z.email().safeParse(email).success) return { error: "Cette adresse e-mail n'a pas l'air correcte." };
@@ -42,12 +46,14 @@ export async function inviteMemberAction(_prev: ActionResult, formData: FormData
 }
 
 export async function revokeInvitationAction(formData: FormData) {
+  schedulePush();
   const supabase = await createClient();
   await supabase.from("company_invitations").delete().eq("id", String(formData.get("id")));
   revalidatePath("/compte");
 }
 
 export async function removeMemberAction(formData: FormData) {
+  schedulePush();
   const supabase = await createClient();
   await supabase.rpc("remove_member", { p_user: String(formData.get("userId")) });
   revalidatePath("/compte");
@@ -63,6 +69,7 @@ const documentSchema = z.object({
 
 /** Records a justificatif after the browser uploaded the file to the private bucket. */
 export async function recordDocumentAction(input: z.input<typeof documentSchema>): Promise<ActionResult> {
+  schedulePush();
   const viewer = await requireMember();
   const parsed = documentSchema.safeParse(input);
   if (!parsed.success) return { error: "Il manque une information sur le document. Vérifie la date." };

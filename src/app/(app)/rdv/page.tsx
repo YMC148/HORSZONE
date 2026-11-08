@@ -5,6 +5,7 @@ import { requireMember } from "@/lib/session";
 import { ClaimStatus } from "@/components/claim-status";
 import { LiveRefresh } from "@/components/live-refresh";
 import { AppointmentCard } from "@/components/appointment-card";
+import { getReliability } from "@/lib/reliability";
 import { ButtonLink, EmptyState } from "@/components/ui";
 import { DEPARTMENTS, isValidDepartment } from "@/lib/domain/departments";
 import { PRODUCTS, type Product } from "@/lib/domain/labels";
@@ -26,7 +27,7 @@ export default async function AppointmentsFeed({ searchParams }: PageProps<"/rdv
   const supabase = await createClient();
   let q = supabase
     .from("appointments")
-    .select("id, starts_at, city, department, product, housing_type, commission, status, publisher:companies!appointments_company_id_fkey(name, status)")
+    .select("id, company_id, starts_at, city, department, product, housing_type, commission, status, publisher:companies!appointments_company_id_fkey(name, status)")
     .eq("status", "open")
     .gt("starts_at", new Date().toISOString())
     .order("starts_at")
@@ -43,6 +44,7 @@ export default async function AppointmentsFeed({ searchParams }: PageProps<"/rdv
     q = q.gte("starts_at", parisLocalToUtc(from, "00:00").toISOString()).lt("starts_at", parisLocalToUtc(to, "00:00").toISOString());
   }
   const { data: items } = await q;
+  const reliability = await getReliability((items ?? []).map((a) => a.company_id));
   const canPublish = viewer.company.type === "regie" || viewer.company.type === "commercial";
 
   const link = (patch: Record<string, string>) => {
@@ -93,7 +95,7 @@ export default async function AppointmentsFeed({ searchParams }: PageProps<"/rdv
         <ul className="flex flex-col gap-3" aria-live="polite">
           {items.map((a) => (
             <li key={a.id}>
-              <AppointmentCard a={a} />
+              <AppointmentCard a={a} reliability={reliability.get(a.company_id)} />
             </li>
           ))}
         </ul>

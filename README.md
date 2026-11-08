@@ -11,7 +11,7 @@ Next.js (App Router) + TypeScript + Tailwind · Supabase (Postgres, Auth, Storag
 | 2. Bourse RDV | publication, fil temps réel, prise atomique, coordonnées chiffrées, messagerie, signalements | ✅ |
 | 3. Bourse Chantiers | publication, règles RGE et rang de sous-traitance, profils et disponibilités des équipes, prise atomique, suivi avec photos | ✅ |
 | 4. Abonnement | V1 gratuite (mode lancement) ; emplacement prêt pour Stripe (`subscriptions`, `stripe_events`) | ⏸ reporté |
-| 5. Push, alertes d'expiration, tableau de bord | | à faire |
+| 5. Confiance et rétention | notifications (app + push), alertes d'expiration, note de fiabilité, effacement 90 j | ✅ |
 | 6. Finitions, RGPD, démo, déploiement | | à faire |
 
 ## Lancer en local
@@ -57,6 +57,14 @@ Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne
   L'équipe ne peut démarrer qu'après que le donneur d'ordre a confirmé avoir informé son client de la sous-traitance.
 - **Accès** : `company_can_claim()` = entreprise vérifiée + justificatifs valides + `company_has_access()`
   (mode lancement gratuit activé, ou abonnement actif). Brancher Stripe = écrire dans `subscriptions` depuis le webhook.
+- **Notifications** : créées par des triggers Postgres (nouvelle annonce dans tes départements, prise, message,
+  vérification, document refusé, signalement pour l'admin), affichées dans l'app (cloche) et envoyées en Web Push
+  par `src/lib/push.ts` juste après chaque action, et chaque jour par `/api/cron/push` (Vercel Cron, `CRON_SECRET`).
+  Sur iPhone, le push ne marche qu'une fois l'app ajoutée à l'écran d'accueil (iOS 16.4+) : l'écran « Mon compte » l'explique.
+- **Tâches planifiées (pg_cron)** : RDV expirés (5 min), chantiers expirés, effacement des coordonnées à 90 jours,
+  alertes de justificatifs qui expirent dans 30 jours (une seule fois par document).
+- **Fiabilité** : `company_reliability()` = affaires menées à bien / (menées à bien + signalements sanctionnés),
+  affichée à partir de 3 résultats connus.
 - **Signalements** : aucune sanction automatique ; l'admin décide (avertissement, suspension, radiation).
 
 - `supabase/migrations/` — schéma, règles d'accès (RLS sur toutes les tables), fonctions métier.

@@ -1,5 +1,6 @@
 "use server";
 
+import { schedulePush } from "@/lib/after-push";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -11,6 +12,7 @@ function back(path: string, message: string, kind: "ok" | "erreur" = "ok"): neve
 }
 
 export async function setCompanyStatusAction(formData: FormData) {
+  schedulePush();
   await requireAdmin();
   const id = String(formData.get("companyId"));
   const status = z.enum(["pending", "verified", "rejected", "suspended", "struck_off"]).parse(formData.get("status"));
@@ -24,6 +26,7 @@ export async function setCompanyStatusAction(formData: FormData) {
 }
 
 export async function reviewDocumentAction(formData: FormData) {
+  schedulePush();
   await requireAdmin();
   const companyId = String(formData.get("companyId"));
   const approve = formData.get("decision") === "approve";
@@ -43,6 +46,7 @@ export async function reviewDocumentAction(formData: FormData) {
 }
 
 export async function updateSettingsAction(formData: FormData) {
+  schedulePush();
   await requireAdmin();
   const supabase = await createClient();
   const free = formData.get("launch_free_mode") === "on";
@@ -68,6 +72,7 @@ export async function updateSettingsAction(formData: FormData) {
 }
 
 export async function resolveReportAction(formData: FormData) {
+  schedulePush();
   await requireAdmin();
   const decision = z.enum(["sanctioned", "dismissed"]).parse(formData.get("decision"));
   const sanction = z.enum(["none", "suspended", "struck_off"]).catch("none").parse(formData.get("sanction"));

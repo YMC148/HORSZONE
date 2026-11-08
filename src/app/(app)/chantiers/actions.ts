@@ -1,5 +1,6 @@
 "use server";
 
+import { schedulePush } from "@/lib/after-push";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -34,6 +35,7 @@ const jobSchema = z
   .refine((v) => v.isAided === "non" || v.aidTypes.length > 0, { path: ["aidTypes"], message: "Coche l'aide concernée." });
 
 export async function publishJobAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  schedulePush();
   await requireMember();
   const values: Record<string, string | string[]> = {};
   for (const [k, v] of fd.entries()) {
@@ -77,6 +79,7 @@ export async function publishJobAction(_prev: FormState, fd: FormData): Promise<
 }
 
 export async function claimJobAction(id: string): Promise<SimpleResult> {
+  schedulePush();
   const supabase = await createClient();
   const { error } = await supabase.rpc("claim_job", { p_job: id });
   if (error) return { error: friendlyError(error) };
@@ -96,6 +99,7 @@ async function run(id: string, call: () => PromiseLike<{ error: { message?: stri
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
 export async function releaseJobAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const supabase = await createClient();
   const id = field(fd, "id");
   const res = await run(id, () => supabase.rpc("release_job", { p_job: id, p_reason: field(fd, "reason") }), "Chantier rendu.");
@@ -104,12 +108,14 @@ export async function releaseJobAction(_p: SimpleResult, fd: FormData): Promise<
 }
 
 export async function cancelJobAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const supabase = await createClient();
   const id = field(fd, "id");
   return run(id, () => supabase.rpc("cancel_job", { p_job: id, p_reason: field(fd, "reason") }), "Chantier annulé.");
 }
 
 export async function reportJobAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const kind = z.enum(["comportement", "autre"]).safeParse(fd.get("kind"));
   if (!kind.success) return { error: "Choisis le motif du signalement." };
   const supabase = await createClient();
@@ -119,11 +125,13 @@ export async function reportJobAction(_p: SimpleResult, fd: FormData): Promise<S
 }
 
 export async function confirmClientInformedAction(id: string): Promise<SimpleResult> {
+  schedulePush();
   const supabase = await createClient();
   return run(id, () => supabase.rpc("confirm_client_informed", { p_job: id }), "C'est noté.");
 }
 
 export async function advanceJobAction(id: string, to: "in_progress" | "finished" | "accepted", photos: string[] = []): Promise<SimpleResult> {
+  schedulePush();
   const supabase = await createClient();
   return run(id, () => supabase.rpc("advance_job", { p_job: id, p_to: to, p_photo_paths: photos }), "Étape enregistrée.");
 }
@@ -131,6 +139,7 @@ export async function advanceJobAction(id: string, to: "in_progress" | "finished
 // --- Crew availability & profile -------------------------------------------
 
 export async function addAvailabilityAction(_p: SimpleResult, fd: FormData): Promise<SimpleResult> {
+  schedulePush();
   const viewer = await requireMember();
   const parsed = z
     .object({
@@ -154,6 +163,7 @@ export async function addAvailabilityAction(_p: SimpleResult, fd: FormData): Pro
 }
 
 export async function deleteAvailabilityAction(fd: FormData) {
+  schedulePush();
   const supabase = await createClient();
   await supabase.from("crew_availability").delete().eq("id", String(fd.get("id")));
   revalidatePath("/publier");
@@ -163,6 +173,7 @@ export async function deleteAvailabilityAction(fd: FormData) {
 export async function saveCrewProfileAction(input: {
   installers: number; vehicles: number; jobTypes: string[]; certifications: string; description: string; photos: string[];
 }): Promise<SimpleResult> {
+  schedulePush();
   const parsed = z
     .object({
       installers: z.number().int().min(1).max(200),

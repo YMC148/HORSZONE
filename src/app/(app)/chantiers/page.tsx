@@ -5,6 +5,7 @@ import { requireMember } from "@/lib/session";
 import { ClaimStatus } from "@/components/claim-status";
 import { LiveRefresh } from "@/components/live-refresh";
 import { JobCard, formatDay } from "@/components/job-card";
+import { getReliability, type Reliability } from "@/lib/reliability";
 import { ButtonLink, Card, EmptyState } from "@/components/ui";
 import { DEPARTMENTS, isValidDepartment } from "@/lib/domain/departments";
 import { JOB_TYPES, type JobType } from "@/lib/domain/labels";
@@ -28,12 +29,13 @@ export default async function JobsPage({ searchParams }: PageProps<"/chantiers">
     `/chantiers?${new URLSearchParams({ vue: tab, dep, ...(type ? { type } : {}), ...patch }).toString()}`;
 
   let jobs: Parameters<typeof JobCard>[0]["j"][] = [];
+  let reliability = new Map<string, Reliability>();
   let crews: { id: string; department: string; date_from: string; date_to: string; note: string | null; company: { id: string; name: string } | null }[] = [];
 
   if (tab === "chantiers") {
     let q = supabase
       .from("jobs")
-      .select("id, job_type, power_or_model, city, department, date_from, date_to, duration_days, price_eur, is_aided, aid_types, status, proposed_to, publisher:companies!jobs_company_id_fkey(name, status)")
+      .select("id, company_id, job_type, power_or_model, city, department, date_from, date_to, duration_days, price_eur, is_aided, aid_types, status, proposed_to, publisher:companies!jobs_company_id_fkey(name, status)")
       .eq("status", "open")
       .gte("date_to", today)
       .order("date_from")
@@ -42,6 +44,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/chantiers">
     else if (dep !== "tous") q = q.eq("department", dep);
     if (type) q = q.eq("job_type", type);
     jobs = (await q).data ?? [];
+    reliability = await getReliability(jobs.map((j) => j.company_id));
   } else {
     let q = supabase
       .from("crew_availability")
@@ -88,7 +91,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/chantiers">
             {(Object.keys(JOB_TYPES) as JobType[]).map((t) => <Chip key={t} href={link({ type: t })} active={type === t}>{JOB_TYPES[t]}</Chip>)}
           </nav>
           {jobs.length ? (
-            <ul className="flex flex-col gap-3">{jobs.map((j) => <li key={j.id}><JobCard j={j} /></li>)}</ul>
+            <ul className="flex flex-col gap-3">{jobs.map((j) => <li key={j.id}><JobCard j={j} reliability={j.company_id ? reliability.get(j.company_id) : undefined} /></li>)}</ul>
           ) : (
             <EmptyState
               title={dep === "mes" ? "Aucun chantier dans tes départements pour l'instant." : "Aucun chantier avec ces filtres."}

@@ -10,6 +10,8 @@ import {
 } from "@/lib/domain/labels";
 import { Badge, Banner, Card } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
+import { ReliabilityBadge } from "@/components/reliability";
+import { getReliability } from "@/lib/reliability";
 import { ClaimButton } from "@/components/claim-button";
 import { Chat } from "@/components/chat";
 import { claimAppointmentAction } from "../actions";
@@ -71,6 +73,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
     claimBlock = <ClaimButton id={a.id} disabledReason={reason} claim={claimAppointmentAction} />;
   }
 
+  const reliability = await getReliability([a.company_id, a.claimed_by_company]);
   const parts = utcToParisParts(new Date(a.starts_at));
   const rel = relativeDay(a.starts_at);
   const mapsUrl = contact ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}` : "";
@@ -110,7 +113,8 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
         <p className="text-sm text-muted">
           Publié par {a.publisher?.name}
           {a.publisher?.status === "verified" ? <span className="text-brand"> ✓ vérifié</span> : null}
-          {a.taker ? <> · Pris par {a.taker.name}</> : null}
+          {" · "}<ReliabilityBadge r={reliability.get(a.company_id)} />
+          {a.taker ? <><br />Pris par {a.taker.name} · <ReliabilityBadge r={reliability.get(a.taker.id)} /></> : null}
         </p>
         <p className="text-sm text-muted">
           Consentement du client : {CONSENT_CHANNELS[a.consent_channel].toLowerCase()}, le{" "}
@@ -149,7 +153,6 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
         <Chat
           parent={{ kind: "appointment", id: a.id }}
           myCompanyId={viewer.company.id}
-          myUserId={viewer.userId}
           initial={messages ?? []}
           names={names}
           readOnly={a.status === "cancelled"}
