@@ -12,7 +12,7 @@ export async function GET() {
   const uid = auth.user.id;
 
   const [profile, membership, terms, notifications, messages, devices, published, claimed] = await Promise.all([
-    supabase.from("profiles").select("email, full_name, phone, last_department, notify_new_listings, created_at").eq("id", uid).maybeSingle(),
+    supabase.from("profiles").select("email, full_name, phone, last_department, notify_new_listings, notify_email, created_at").eq("id", uid).maybeSingle(),
     supabase.from("company_members").select("role, created_at, company:companies(name, siren, type, status, products, phone, created_at)").eq("user_id", uid).maybeSingle(),
     supabase.from("terms_acceptances").select("terms_version, accepted_at").eq("user_id", uid),
     supabase.from("notifications").select("title, body, created_at, read_at").eq("user_id", uid).order("created_at"),

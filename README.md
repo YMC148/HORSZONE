@@ -10,7 +10,8 @@ Next.js (App Router) + TypeScript + Tailwind · Supabase (Postgres, Auth, Storag
 | 1. Fondations | PWA, connexion par code e-mail, entreprises, membres, justificatifs, back-office de vérification | ✅ |
 | 2. Bourse RDV | publication, fil temps réel, prise atomique, coordonnées chiffrées, messagerie, signalements | ✅ |
 | 3. Bourse Chantiers | publication, règles RGE et rang de sous-traitance, profils et disponibilités des équipes, prise atomique, suivi avec photos | ✅ |
-| 4. Abonnement | V1 gratuite (mode lancement) ; emplacement prêt pour Stripe (`subscriptions`, `stripe_events`) | ⏸ reporté |
+| 4. Abonnement | abonnement mensuel Stripe (Checkout, essai gratuit, espace client, factures dans l'app, délai de grâce, tableau admin) ; mode lancement gratuit activable | ✅ |
+| 7. Améliorations | formulaire RDV court (pré-rempli), filtres repliables, « Comment ça marche », SIREN vérifié via l'annuaire officiel, alertes e-mail regroupées (Brevo) | ✅ |
 | 5. Confiance et rétention | notifications (app + push), alertes d'expiration, note de fiabilité, effacement 90 j | ✅ |
 | 6. Finitions | pages légales provisoires, export et suppression RGPD, démo (20 entreprises, 50 RDV, 20 chantiers), guide de déploiement | ✅ |
 
@@ -56,7 +57,7 @@ Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne
   `claim_job()` exige un RGE validé et non expiré couvrant le type de pose (`rge_covers()`) pour tout chantier aidé.
   L'équipe ne peut démarrer qu'après que le donneur d'ordre a confirmé avoir informé son client de la sous-traitance.
 - **Accès** : `company_can_claim()` = entreprise vérifiée + justificatifs valides + `company_has_access()`
-  (mode lancement gratuit activé, ou abonnement actif). Brancher Stripe = écrire dans `subscriptions` depuis le webhook.
+  (mode lancement gratuit activé, ou abonnement actif / en essai, ou paiement en retard dans le délai de grâce).
 - **Notifications** : créées par des triggers Postgres (nouvelle annonce dans tes départements, prise, message,
   vérification, document refusé, signalement pour l'admin), affichées dans l'app (cloche) et envoyées en Web Push
   par `src/lib/push.ts` juste après chaque action, et chaque jour par `/api/cron/push` (Vercel Cron, `CRON_SECRET`).
@@ -71,19 +72,32 @@ Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur et ne
   Les décisions sensibles (création d'entreprise, validation, droit de prise) sont des fonctions Postgres :
   elles s'appliquent même si quelqu'un appelle l'API directement.
 - `company_can_claim()` — seule source de vérité du droit de prendre un RDV/chantier
-  (entreprise vérifiée + tous les justificatifs validés et non expirés ; l'abonnement s'ajoute à l'étape 4).
+  (entreprise vérifiée + tous les justificatifs validés et non expirés + accès : gratuit ou abonnement).
 - `src/lib/session.ts` — utilisateur connecté et son entreprise.
-- `src/lib/verification/` — emplacement prévu pour la vérification automatique SIREN / RGE (manuelle en V1).
+- `src/lib/verification/` — contrôle SIREN via l'API Recherche d'entreprises (suggestion pour l'admin ; la décision reste manuelle). RGE : contrôle manuel.
+- `src/lib/billing/` — synchronisation Stripe → base (`applyStripeEvent`, idempotent), libellés, résiliation.
+- `src/lib/email/` — alertes e-mail regroupées (une par personne, 10 min minimum entre deux résumés d'annonces).
 - `src/proxy.ts` — rafraîchit la session et renvoie les visiteurs non connectés vers `/connexion`.
 
 ## Déploiement (Vercel + Supabase)
 
 Guide pas à pas, pour un non-développeur : **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**.
 
-## Stripe
+## Abonnement mensuel (Stripe)
 
-Pas encore branché (lancement gratuit). Emplacement prêt : tables `subscriptions` et `stripe_events`
-(idempotence des webhooks), règle `company_has_access()`. Voir la fin de `docs/DEPLOIEMENT.md`.
+- **Paiement** : `/compte/abonnement` → Stripe Checkout (abonnement mensuel, prix TTC réglé dans l'admin, essai gratuit
+  au premier abonnement, codes promo, n° de TVA client). Seul le responsable de l'entreprise peut payer.
+- **Gestion** : bouton « Gérer mon abonnement » → portail client Stripe (carte, factures PDF, résiliation).
+- **Webhook** : `POST /api/stripe/webhook` (signature vérifiée) → `applyStripeEvent()` recopie abonnements et factures
+  dans `subscriptions` / `subscription_invoices`. Chaque événement n'est appliqué qu'une fois (`stripe_events`).
+  Événements à cocher dans Stripe : `checkout.session.completed`, `customer.subscription.created|updated|deleted|paused|resumed`,
+  `invoice.created|finalized|paid|payment_failed|voided|marked_uncollectible`.
+- **Accès** : actif ou en essai → accès ; paiement refusé → accès conservé pendant le délai de grâce (réglage admin, 7 j par défaut).
+- **Notifications** : abonnement actif, paiement refusé, résiliation programmée, fin d'abonnement (et l'admin est prévenu).
+- **Radiation / suppression de compte** : l'abonnement Stripe est arrêté automatiquement.
+- **Admin** : `/admin/abonnements` (revenu mensuel récurrent, encaissé du mois, abonnés, retards) ; `/admin/reglages`
+  (mode gratuit, prix, durée d'essai, délai de grâce). Un changement de prix ne s'applique qu'aux nouveaux abonnés.
+- Sans clés Stripe, la page indique que le paiement ouvrira bientôt : garder le mode gratuit activé.
 
 ## Critères d'acceptation
 
@@ -96,6 +110,6 @@ Pas encore branché (lancement gratuit). Emplacement prêt : tables `subscriptio
 | Un 3e rang sur un chantier aidé en maison individuelle est refusé avec un message clair | ✅ | `jobs.test.ts`, `domain.test.ts`, e2e `chantiers.spec.ts` |
 | Coordonnées invisibles avant la prise, supprimées 90 jours après le RDV | ✅ | `appointments.test.ts` |
 | Mode lancement gratuit activable depuis l'admin sans redéploiement | ✅ | `foundations.test.ts` |
-| Un webhook Stripe reçu deux fois ne crédite qu'une fois | ⏸ reporté avec Stripe | table `stripe_events` prête |
+| Un webhook Stripe reçu deux fois ne crédite qu'une fois | ✅ | `tests/db/billing.test.ts`, e2e `abonnement.spec.ts` (signature vérifiée, faux webhook refusé) |
 | Installable sur iPhone et Android, utilisable en 360 px | ✅ en test automatisé ; à confirmer sur de vrais téléphones | e2e `mobile.spec.ts`, manifest + service worker |
 | README : installation, variables, déploiement, Stripe | ✅ | ce fichier + `docs/DEPLOIEMENT.md` |

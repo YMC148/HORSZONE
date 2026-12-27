@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/session";
 const LINKS = [
   { href: "/admin", label: "Tableau de bord" },
   { href: "/admin/entreprises", label: "Entreprises" },
+  { href: "/admin/abonnements", label: "Abonnements" },
   { href: "/admin/signalements", label: "Signalements" },
   { href: "/admin/reglages", label: "Réglages" },
   { href: "/admin/journal", label: "Journal" },

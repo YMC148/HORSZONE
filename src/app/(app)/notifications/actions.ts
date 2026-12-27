@@ -49,3 +49,11 @@ export async function setNewListingAlertsAction(enabled: boolean) {
   revalidatePath("/compte");
   return { ok: true };
 }
+
+export async function setEmailAlertsAction(enabled: boolean) {
+  const viewer = await requireViewer();
+  const supabase = await createClient();
+  await supabase.from("profiles").update({ notify_email: enabled }).eq("id", viewer.userId);
+  revalidatePath("/compte");
+  return { ok: true };
+}

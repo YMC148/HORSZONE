@@ -15,7 +15,9 @@ test("a régie publishes a RDV; a pro sees it live, takes it, gets the contacts 
   await login(pub, "regie@horszone.test");
   await pub.goto("/publier");
 
-  // Missing consent and origin are refused with a clear message.
+  // Origin and consent channel are pre-filled from the last RDV; clearing the origin is refused clearly.
+  await expect(pub.getByLabel("D'où vient ce RDV ?")).not.toHaveValue("");
+  await pub.getByLabel("D'où vient ce RDV ?").selectOption("");
   await pub.getByLabel("Code postal").fill("13500");
   await pub.getByLabel("Ville").fill(city);
   await pub.getByText("Photovoltaïque").click();
@@ -32,7 +34,8 @@ test("a régie publishes a RDV; a pro sees it live, takes it, gets the contacts 
   await pub.getByLabel("D'où vient ce RDV ?").selectOption("rappel_client");
   await pub.getByLabel("Comment a-t-il donné son accord ?").selectOption("telephone_entrant");
   await pub.getByRole("checkbox", { name: /recontacté par un autre professionnel/ }).check();
-  await pub.getByLabel("Visible par tous (facultatif)").fill("300 € si signé");
+  await pub.getByText("Plus de détails").click();
+  await pub.getByLabel("Commission proposée (visible par tous)").fill("300 € si signé");
   await pub.screenshot({ path: "test-results/publier.png", fullPage: true });
   await pub.getByRole("button", { name: "Publier le RDV" }).click();
   await expect(pub.getByText("RDV publié !")).toBeVisible();

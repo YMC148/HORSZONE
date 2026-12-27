@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Banner, Button } from "@/components/ui";
-import { removePushSubscriptionAction, savePushSubscriptionAction, setNewListingAlertsAction } from "@/app/(app)/notifications/actions";
+import { removePushSubscriptionAction, savePushSubscriptionAction, setEmailAlertsAction, setNewListingAlertsAction } from "@/app/(app)/notifications/actions";
 
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -12,11 +12,12 @@ function urlBase64ToUint8Array(base64: string) {
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
 
-export function PushToggle({ newListings }: { newListings: boolean }) {
+export function PushToggle({ newListings, emailAlerts }: { newListings: boolean; emailAlerts: boolean }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [alerts, setAlerts] = useState(newListings);
+  const [email, setEmail] = useState(emailAlerts);
 
   useEffect(() => {
     (async () => {
@@ -96,6 +97,19 @@ export function PushToggle({ newListings }: { newListings: boolean }) {
           onChange={async (e) => {
             setAlerts(e.target.checked);
             await setNewListingAlertsAction(e.target.checked);
+          }}
+          className="size-6 shrink-0 accent-[var(--brand)]"
+        />
+      </label>
+      <label className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4">
+        <span>Recevoir aussi les nouvelles annonces par e-mail (regroupées)</span>
+        <input
+          type="checkbox"
+          checked={email}
+          disabled={!alerts}
+          onChange={async (e) => {
+            setEmail(e.target.checked);
+            await setEmailAlertsAction(e.target.checked);
           }}
           className="size-6 shrink-0 accent-[var(--brand)]"
         />

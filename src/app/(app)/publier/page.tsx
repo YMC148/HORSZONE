@@ -21,10 +21,25 @@ export default async function PublishPage({ searchParams }: PageProps<"/publier"
   const type = viewer.company.type;
 
   if (type === "regie" || type === "commercial") {
+    // Pre-fill origin and consent channel with the company's last RDV: they rarely change.
+    const supabase = await createClient();
+    const { data: last } = await supabase
+      .from("appointments")
+      .select("origin, consent_channel")
+      .eq("company_id", viewer.company.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
     return (
       <div className="flex flex-col gap-4">
         <PageTitle sub="Les coordonnées du client restent cachées : seul le pro qui prend le RDV les verra.">Publier un RDV</PageTitle>
-        <PublishForm defaults={{ date: day(1), time: "10:00", department: defaultDepartment, consentDate: day(0) }} maxDate={day(89)} />
+        <PublishForm
+          defaults={{
+            date: day(1), time: "10:00", department: defaultDepartment, consentDate: day(0),
+            origin: last?.origin ?? "", consentChannel: last?.consent_channel ?? "",
+          }}
+          maxDate={day(89)}
+        />
       </div>
     );
   }

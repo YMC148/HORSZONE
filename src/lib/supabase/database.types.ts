@@ -349,28 +349,28 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "body": string,"created_at": string,"id": number,"kind": string,"push_status": string,"read_at": string | null,"title": string,"url": string,"user_id": string
+                    "body": string,"created_at": string,"email_status": string,"id": number,"kind": string,"push_status": string,"read_at": string | null,"title": string,"url": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string,"created_at"?: string,"id"?: never,"kind": string,"push_status"?: string,"read_at"?: string | null,"title": string,"url"?: string,"user_id": string
+                    "body"?: string,"created_at"?: string,"email_status"?: string,"id"?: never,"kind": string,"push_status"?: string,"read_at"?: string | null,"title": string,"url"?: string,"user_id": string
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"id"?: never,"kind"?: string,"push_status"?: string,"read_at"?: string | null,"title"?: string,"url"?: string,"user_id"?: string
+                    "body"?: string,"created_at"?: string,"email_status"?: string,"id"?: never,"kind"?: string,"push_status"?: string,"read_at"?: string | null,"title"?: string,"url"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string | null,"full_name": string | null,"id": string,"is_admin": boolean,"last_department": string | null,"notify_new_listings": boolean,"phone": string | null
+                    "created_at": string,"email": string | null,"full_name": string | null,"id": string,"is_admin": boolean,"last_department": string | null,"last_email_at": string | null,"notify_email": boolean,"notify_new_listings": boolean,"phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id": string,"is_admin"?: boolean,"last_department"?: string | null,"notify_new_listings"?: boolean,"phone"?: string | null
+                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id": string,"is_admin"?: boolean,"last_department"?: string | null,"last_email_at"?: string | null,"notify_email"?: boolean,"notify_new_listings"?: boolean,"phone"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"is_admin"?: boolean,"last_department"?: string | null,"notify_new_listings"?: boolean,"phone"?: string | null
+                    "created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"is_admin"?: boolean,"last_department"?: string | null,"last_email_at"?: string | null,"notify_email"?: boolean,"notify_new_listings"?: boolean,"phone"?: string | null
                   }
                   Relationships: [
                     
@@ -441,16 +441,36 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"subscriptions": {
+                },"subscription_invoices": {
                   Row: {
-                    "company_id": string,"current_period_end": string | null,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"updated_at": string
+                    "amount_cents": number,"company_id": string,"created_at": string,"currency": string,"hosted_url": string | null,"id": string,"number": string | null,"pdf_url": string | null,"period_end": string | null,"period_start": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"current_period_end"?: string | null,"status": string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"updated_at"?: string
+                    "amount_cents": number,"company_id": string,"created_at"?: string,"currency"?: string,"hosted_url"?: string | null,"id": string,"number"?: string | null,"pdf_url"?: string | null,"period_end"?: string | null,"period_start"?: string | null,"status": string
                   }
                   Update: {
-                    "company_id"?: string,"current_period_end"?: string | null,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"updated_at"?: string
+                    "amount_cents"?: number,"company_id"?: string,"created_at"?: string,"currency"?: string,"hosted_url"?: string | null,"id"?: string,"number"?: string | null,"pdf_url"?: string | null,"period_end"?: string | null,"period_start"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscription_invoices_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subscriptions": {
+                  Row: {
+                    "cancel_at_period_end": boolean,"company_id": string,"created_at": string,"current_period_end": string | null,"price_cents": number | null,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"trial_end": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_at_period_end"?: boolean,"company_id": string,"created_at"?: string,"current_period_end"?: string | null,"price_cents"?: number | null,"status": string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_end"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "cancel_at_period_end"?: boolean,"company_id"?: string,"created_at"?: string,"current_period_end"?: string | null,"price_cents"?: number | null,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_end"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -483,6 +503,11 @@ isOneToOne: true
           Functions: {
             "accept_invitation":
 { Args: { "p_invitation": string,"p_terms_version": string }; Returns: string
+                           },
+"admin_billing_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": number,"canceling": number,"mrr_cents": number,"past_due": number,"trialing": number
+            }[]
                            },
 "admin_daily_stats":
 { Args: { "p_days"?: number }; Returns: {

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cancelCompanySubscription } from "@/lib/billing/cancel";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/session";
 
@@ -17,6 +18,12 @@ export async function deleteAccountAction(_prev: DeleteState, fd: FormData): Pro
   if (error) return { error: "La suppression a échoué. Réessaie ou contacte le support." };
 
   const admin = createAdminClient();
+  // If the company was closed (no member left), stop its Stripe subscription so it is not billed again.
+  if (viewer.company) {
+    const { data: company } = await admin.from("companies").select("status").eq("id", viewer.company.id).maybeSingle();
+    if (company?.status === "struck_off") await cancelCompanySubscription(admin, viewer.company.id);
+  }
+
   // Rows owned by the user: profile, membership, notifications, devices (FK cascade); messages and RDV keep no identity.
   const { error: delErr } = await admin.auth.admin.deleteUser(viewer.userId);
   if (delErr) return { error: "La suppression a échoué. Réessaie ou contacte le support." };

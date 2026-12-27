@@ -104,8 +104,15 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
       </section>
 
       <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold">Abonnement</h2>
+        <ButtonLink href="/compte/abonnement" variant="secondary">
+          {viewer.hasAccess ? "Mon abonnement et mes factures" : "S'abonner"}
+        </ButtonLink>
+      </section>
+
+      <section className="flex flex-col gap-3">
         <h2 className="text-xl font-bold">Notifications</h2>
-        <PushToggle newListings={viewer.profile?.notify_new_listings ?? true} />
+        <PushToggle newListings={viewer.profile?.notify_new_listings ?? true} emailAlerts={viewer.profile?.notify_email ?? true} />
       </section>
 
       <section className="flex flex-col gap-3">

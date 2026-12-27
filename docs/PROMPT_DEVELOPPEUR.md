@@ -2,7 +2,7 @@
 
 Bonjour,
 
-Je te confie la fin du projet **Hors Zone**. Le code est déjà bien avancé. Il faut maintenant le **mettre en ligne**, faire **quelques améliorations** et préparer le **test avec une dizaine d'entreprises**.
+Je te confie la fin du projet **Hors Zone**. Le code est complet et testé (bourses RDV et chantiers, abonnement mensuel Stripe, alertes e-mail). Il faut maintenant le **mettre en ligne**, **brancher les comptes** (Supabase, Vercel, Brevo, Stripe) et préparer le **test avec une dizaine d'entreprises**.
 
 Dépôt : https://github.com/YMC148/HORSZONE (branche `main`)
 
@@ -17,7 +17,7 @@ Hors Zone est une application web installable sur téléphone (PWA), réservée 
 1. **Bourse RDV hors zone** (la priorité). Une entreprise a un rendez-vous client qu'elle ne peut pas honorer parce que c'est trop loin. Elle le publie, et une autre entreprise vérifiée le prend. La prise est atomique : un seul preneur. Les deux entreprises discutent ensuite dans l'application.
 2. **Bourse chantiers en sous-traitance**, au forfait : publication, prise, suivi (client informé, en cours, terminé avec photos, accepté).
 
-**Modèle économique :** la plateforme ne touche aucune commission. Les pros s'arrangent entre eux. Hors Zone garantit le sérieux des membres (entreprises vérifiées, justificatifs, radiation en cas de RDV non honoré) et se financera plus tard par un abonnement. **Au lancement, tout est gratuit** (réglage `launch_free_mode = true`).
+**Modèle économique :** la plateforme ne touche aucune commission. Les pros s'arrangent entre eux. Hors Zone garantit le sérieux des membres (entreprises vérifiées, justificatifs, radiation en cas de RDV non honoré) et se financera plus tard par un abonnement. **Au lancement, tout est gratuit** (réglage `launch_free_mode = true`). L'abonnement mensuel Stripe est déjà codé : il s'active depuis l'admin quand je le décide.
 
 **Règles métier déjà codées, à ne pas casser :**
 - Il faut être une entreprise **vérifiée par l'admin**, avec des justificatifs valides et non expirés, pour prendre un RDV ou un chantier.
@@ -34,7 +34,8 @@ Hors Zone est une application web installable sur téléphone (PWA), réservée 
 - **Supabase** : Postgres, Auth (connexion par code à 6 chiffres reçu par e-mail), Storage, Realtime. **RLS sur toutes les tables.** Les actions sensibles passent par des fonctions SQL `security definer` (voir `supabase/migrations/`).
 - **pg_cron** : expiration des RDV et des chantiers, purge des contacts, alertes d'expiration des justificatifs.
 - **Web Push** (clés VAPID) : notifications stockées dans la table `notifications`, envoyées par `/api/cron/push` (cron Vercel déclaré dans `vercel.json`).
-- **Tests** : Vitest (75 tests : métier et base de données) et Playwright (11 tests de bout en bout, dont mobile 360 px). Tout passe sur `main`.
+- **Paiement** : Stripe (abonnement mensuel). **E-mails d'alerte** : API Brevo.
+- **Tests** : Vitest (tests métier, base de données, facturation, e-mails) et Playwright (tests de bout en bout dont abonnement et mobile 360 px). Tout passe sur `main`.
 - Hébergement prévu : **Vercel (région Paris, cdg1) + Supabase (région Paris)**. Données en Europe.
 
 Lancer en local :
@@ -59,25 +60,27 @@ Suis `docs/DEPLOIEMENT.md` :
 6. Me créer le compte admin avec `scripts/make-admin.ts` (adapté à la prod), **sans** charger les données de démo en production. Le script `seed` refuse déjà les URL non locales.
 7. Tester sur un vrai iPhone et un vrai Android : installation sur l'écran d'accueil, connexion par code, notifications push, publication et prise d'un RDV, discussion.
 
-### Étape B — Améliorations avant le lancement
-1. **Formulaire de publication de RDV plus court** (`src/app/(app)/publier/`). Objectif : publier en moins de 30 secondes.
-   - En haut, seulement l'essentiel : date et heure, code postal, produit, client, origine, consentement.
-   - Le reste (revenus, facture, notes, commission…) replié dans « Plus de détails ».
-   - Origine et canal de consentement pré-remplis avec ceux du dernier RDV publié par l'entreprise.
-2. **Filtres du fil RDV et chantiers** (`src/app/(app)/rdv/page.tsx`, `chantiers/page.tsx`) : un seul bouton « Filtres » qui ouvre un panneau, au lieu des rangées de filtres qui prennent la moitié de l'écran.
-3. **Petits défauts visuels sur mobile (360 px)** :
-   - la date des cartes RDV passe sur deux lignes (`appointment-card.tsx`) ;
-   - le bouton « Itinéraire » se coupe sur la fiche RDV (`rdv/[id]/page.tsx`) ;
-   - le badge « En cours de vérification » passe sur deux lignes.
+### Étape B — Activer l'abonnement mensuel (Stripe) — le code est déjà écrit et testé
+Ce qui existe : paiement Stripe Checkout (abonnement mensuel, prix TTC réglable dans l'admin, essai gratuit au premier abonnement, codes promo), portail client Stripe (carte, factures, résiliation), webhook signé et idempotent (`src/app/api/stripe/webhook`, `src/lib/billing/`), factures visibles dans l'app, délai de grâce en cas de paiement refusé, notifications, arrêt automatique si l'entreprise est radiée ou supprime son compte, tableau `/admin/abonnements` (revenu mensuel, abonnés, retards). Voir la section « Abonnement mensuel » du `README.md`.
 
-### Étape C — Juste après le lancement (selon les retours des testeurs)
-1. **Alertes par e-mail** pour les nouveaux RDV dans les départements de l'entreprise, regroupées si plusieurs arrivent en peu de temps, et désactivables dans le compte. Sur iPhone, beaucoup de gens n'installeront pas l'app, donc ne recevront pas les notifications push : c'est le plus gros risque pour l'adoption.
-2. **Écran « Comment ça marche »** pour les nouveaux inscrits pendant la vérification (3 étapes : vérification → prise → discussion), avec un compteur du type « X RDV publiés cette semaine dans tes départements ».
-3. **Vérification automatique du SIREN** à l'inscription, via l'API publique gratuite Recherche d'entreprises (recherche-entreprises.api.gouv.fr) : pré-remplir la raison sociale, signaler une entreprise fermée ou une activité sans rapport. Le point de branchement existe déjà : `src/lib/verification/index.ts`.
+À faire (section 9 de `docs/DEPLOIEMENT.md`) :
+1. Créer le compte Stripe **à mon nom**, configurer le webhook (liste des événements dans le guide), le portail client, les factures (mentions légales, TVA via `STRIPE_TAX_RATE_ID`) et les relances automatiques.
+2. Tester de bout en bout **en mode test Stripe** sur une préversion Vercel : essai gratuit, paiement, carte refusée (`4000 0000 0000 0341`), résiliation, facture PDF.
+3. Ne couper le « mode lancement gratuit » dans l'admin **qu'avec mon accord**.
+
+### Étape C — Alertes par e-mail — code écrit et testé
+Nouvelles annonces regroupées (au plus un résumé toutes les 10 min par personne, désactivable dans « Mon compte ») et événements importants (RDV pris/annulé, paiement refusé…). Envoi par l'API Brevo (`src/lib/email/`). À faire : clé `BREVO_API_KEY`, expéditeur authentifié (SPF/DKIM), et appel de `/api/cron/email` toutes les 10 min (section 10 du guide).
+
+### Déjà fait aussi (à vérifier sur de vrais téléphones)
+- Formulaire de publication RDV raccourci (détails facultatifs repliés, origine et consentement pré-remplis).
+- Filtres repliables dans les fils RDV et chantiers.
+- Écran « Comment ça marche » pour les nouveaux inscrits.
+- Vérification du SIREN via l'annuaire officiel (raison sociale pré-remplie, entreprise fermée signalée, contrôle affiché dans l'admin).
+- Petits défauts d'affichage à 360 px corrigés.
 
 ### Plus tard (ne pas faire maintenant)
-- Abonnement payant avec **Stripe**. Les tables `subscriptions` et `stripe_events` et la logique d'accès existent déjà ; il restera le paiement et le webhook.
-- Faire valider les **CGU, mentions légales et politique de confidentialité** par un juriste. Les textes actuels sont provisoires.
+- Vérification automatique du RGE (annuaire France Rénov' / ADEME).
+- Faire valider les **CGU, mentions légales et politique de confidentialité** par un juriste (textes provisoires, à compléter avec l'abonnement : prix, résiliation, remboursement).
 
 ## 4. Règles de travail
 - Interface **en français**. Code, variables et commentaires **en anglais**.
@@ -92,6 +95,6 @@ Suis `docs/DEPLOIEMENT.md` :
 - L'URL de l'application en ligne.
 - La liste des comptes créés (Supabase, Vercel, Brevo, domaine), **à mon nom ou transférés à mon nom**, et l'endroit où sont rangées les clés de production.
 - Un court récapitulatif de ce qui a été fait, testé et ce qui reste.
-- Un devis et un délai pour les étapes A et B, puis séparément pour l'étape C.
+- Un devis et un délai pour les étapes A, B et C.
 
 Merci !

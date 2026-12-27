@@ -6,7 +6,7 @@ import { Banner, Button, Field, inputClass } from "@/components/ui";
 import { DEPARTMENTS } from "@/lib/domain/departments";
 import { CONSENT_CHANNELS, HOUSING, INCOME, ORIGINS, PRODUCTS } from "@/lib/domain/labels";
 
-type Defaults = { date: string; time: string; department: string; consentDate: string };
+type Defaults = { date: string; time: string; department: string; consentDate: string; origin: string; consentChannel: string };
 
 function departmentFromPostalCode(cp: string): string | null {
   if (!/^\d{5}$/.test(cp)) return null;
@@ -20,7 +20,8 @@ export function PublishForm({ defaults, maxDate }: { defaults: Defaults; maxDate
   const v = state?.values ?? {};
   const fe = state?.fieldErrors ?? {};
   const [department, setDepartment] = useState(v.department ?? defaults.department);
-  const [origin, setOrigin] = useState(v.origin ?? "");
+  const [origin, setOrigin] = useState(v.origin ?? defaults.origin);
+  const detailsError = Boolean(fe.bill || fe.housing || fe.isOwner);
 
   return (
     <form action={action} key={JSON.stringify(v)} className="flex flex-col gap-6" noValidate>
@@ -66,21 +67,6 @@ export function PublishForm({ defaults, maxDate }: { defaults: Defaults; maxDate
 
       <Section title="Le projet">
         <Radios name="product" legend="Produit" options={PRODUCTS} defaultValue={v.product} error={fe.product} />
-        <Radios name="housing" legend="Logement" options={HOUSING} defaultValue={v.housing ?? "maison"} error={fe.housing} />
-        <Radios name="isOwner" legend="Propriétaire ?" options={{ oui: "Oui", non: "Non" }} defaultValue={v.isOwner ?? "oui"} error={fe.isOwner} />
-        <Field label="Revenu fiscal (tranche)" htmlFor="income">
-          <select id="income" name="income" defaultValue={v.income ?? "inconnu"} className={inputClass}>
-            {Object.entries(INCOME).map(([k, l]) => (
-              <option key={k} value={k}>{l}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Facture d'énergie (€ / mois, facultatif)" htmlFor="bill" error={fe.bill}>
-          <input id="bill" name="bill" inputMode="numeric" defaultValue={v.bill} className={inputClass} placeholder="150" />
-        </Field>
-        <Field label="Notes (facultatif)" htmlFor="notes" hint="Pas de nom ni de téléphone ici : tout le monde voit ce champ.">
-          <textarea id="notes" name="notes" rows={2} maxLength={1000} defaultValue={v.notes} className={`${inputClass} py-3`} />
-        </Field>
       </Section>
 
       <Section title="Le client" hint="Chiffré et caché jusqu'à la prise. Supprimé 90 jours après le RDV.">
@@ -117,7 +103,7 @@ export function PublishForm({ defaults, maxDate }: { defaults: Defaults; maxDate
             <input id="consentDate" name="consentDate" type="date" max={defaults.consentDate} defaultValue={v.consentDate ?? defaults.consentDate} className={inputClass} />
           </Field>
           <Field label="Comment a-t-il donné son accord ?" htmlFor="consentChannel" error={fe.consentChannel}>
-            <select id="consentChannel" name="consentChannel" defaultValue={v.consentChannel ?? ""} className={inputClass}>
+            <select id="consentChannel" name="consentChannel" defaultValue={v.consentChannel ?? defaults.consentChannel} className={inputClass}>
               <option value="">Choisir…</option>
               {Object.entries(CONSENT_CHANNELS).map(([k, l]) => (
                 <option key={k} value={k}>{l}</option>
@@ -132,11 +118,35 @@ export function PublishForm({ defaults, maxDate }: { defaults: Defaults; maxDate
         {fe.consentThirdParty ? <p className="-mt-2 text-sm text-danger" role="alert">{fe.consentThirdParty}</p> : null}
       </Section>
 
-      <Section title="Commission proposée">
-        <Field label="Visible par tous (facultatif)" htmlFor="commission" hint="Ex. : 300 € si signé. Vous l'ajusterez ensemble dans la discussion.">
-          <input id="commission" name="commission" defaultValue={v.commission} maxLength={200} className={inputClass} />
-        </Field>
-      </Section>
+      <details open={detailsError} className="group rounded-2xl border border-line bg-surface">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+          <span>
+            <span className="block font-bold">Plus de détails</span>
+            <span className="block text-sm text-muted">Logement, revenus, notes, commission (facultatif)</span>
+          </span>
+          <span aria-hidden="true" className="text-xl text-muted transition-transform group-open:rotate-180">⌄</span>
+        </summary>
+        <div className="flex flex-col gap-4 px-4 pb-4">
+          <Radios name="housing" legend="Logement" options={HOUSING} defaultValue={v.housing ?? "maison"} error={fe.housing} />
+          <Radios name="isOwner" legend="Propriétaire ?" options={{ oui: "Oui", non: "Non" }} defaultValue={v.isOwner ?? "oui"} error={fe.isOwner} />
+          <Field label="Revenu fiscal (tranche)" htmlFor="income">
+            <select id="income" name="income" defaultValue={v.income ?? "inconnu"} className={inputClass}>
+              {Object.entries(INCOME).map(([k, l]) => (
+                <option key={k} value={k}>{l}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Facture d'énergie (€ / mois)" htmlFor="bill" error={fe.bill}>
+            <input id="bill" name="bill" inputMode="numeric" defaultValue={v.bill} className={inputClass} placeholder="150" />
+          </Field>
+          <Field label="Notes" htmlFor="notes" hint="Pas de nom ni de téléphone ici : tout le monde voit ce champ.">
+            <textarea id="notes" name="notes" rows={2} maxLength={1000} defaultValue={v.notes} className={`${inputClass} py-3`} />
+          </Field>
+          <Field label="Commission proposée (visible par tous)" htmlFor="commission" hint="Ex. : 300 € si signé. Vous l'ajusterez ensemble dans la discussion.">
+            <input id="commission" name="commission" defaultValue={v.commission} maxLength={200} className={inputClass} />
+          </Field>
+        </div>
+      </details>
 
       <Button type="submit" disabled={pending} className="sticky bottom-24 shadow-lg shadow-black/50">
         {pending ? "Publication…" : "Publier le RDV"}

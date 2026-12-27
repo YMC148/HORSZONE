@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/session";
 import { isValidSiren, normalizeSiren } from "@/lib/domain/siren";
 import { isValidDepartment } from "@/lib/domain/departments";
+import { lookupSiren, type SirenInfo } from "@/lib/verification/siren-lookup";
 
 export type FormValues = {
   siren?: string; name?: string; type?: string; products?: string[]; departments?: string[];
@@ -86,4 +87,11 @@ export async function acceptInvitationAction(formData: FormData): Promise<void> 
   });
   if (error) redirect(`/inscription?erreur=${encodeURIComponent(friendlyError(error))}`);
   redirect("/rdv");
+}
+
+/** Looks the SIREN up in the public company directory to pre-fill the name and warn early. */
+export async function lookupSirenAction(raw: string): Promise<SirenInfo | null> {
+  const siren = normalizeSiren(raw);
+  if (!siren || !isValidSiren(siren)) return null;
+  return lookupSiren(siren);
 }

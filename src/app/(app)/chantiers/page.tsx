@@ -26,7 +26,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/chantiers">
   const isInstaller = viewer.company.type === "installateur";
 
   const link = (patch: Record<string, string>) =>
-    `/chantiers?${new URLSearchParams({ vue: tab, dep, ...(type ? { type } : {}), ...patch }).toString()}`;
+    `/chantiers?${new URLSearchParams({ vue: tab, dep, ...(type ? { type } : {}), ...("type" in patch || "dep" in patch ? { filtres: "1" } : {}), ...patch }).toString()}`;
 
   let jobs: Parameters<typeof JobCard>[0]["j"][] = [];
   let reliability = new Map<string, Reliability>();
@@ -72,24 +72,38 @@ export default async function JobsPage({ searchParams }: PageProps<"/chantiers">
 
       {tab === "chantiers" ? <ClaimStatus viewer={viewer} /> : null}
 
-      <form action="/chantiers" className="flex flex-col gap-2">
-        <input type="hidden" name="vue" value={tab} />
-        {type ? <input type="hidden" name="type" value={type} /> : null}
-        <label htmlFor="dep" className="sr-only">Département</label>
-        <select id="dep" name="dep" defaultValue={dep} className="min-h-12 rounded-xl border border-line bg-surface-2 px-3">
-          <option value="mes">Mes départements ({viewer.departments.join(", ")})</option>
-          <option value="tous">Toute la France</option>
-          {DEPARTMENTS.map((d) => <option key={d.code} value={d.code}>{d.code} · {d.name}</option>)}
-        </select>
-        <AutoSubmit />
-      </form>
-
-      {tab === "chantiers" ? (
-        <>
-          <nav aria-label="Type de pose" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+      <details className="rounded-2xl border border-line bg-surface" open={sp.filtres === "1"}>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4">
+          <span className="font-semibold">Filtres</span>
+          <span className="min-w-0 truncate text-sm text-muted">
+            {dep === "mes" ? "Mes départements" : dep === "tous" ? "Toute la France" : `Dép. ${dep}`}
+            {tab === "chantiers" ? ` · ${type ? JOB_TYPES[type] : "Toutes poses"}` : ""}
+          </span>
+        </summary>
+        <div className="flex flex-col gap-2 px-4 pb-4">
+          <form action="/chantiers" className="flex flex-col gap-2">
+            <input type="hidden" name="vue" value={tab} />
+            {type ? <input type="hidden" name="type" value={type} /> : null}
+            <label htmlFor="dep" className="sr-only">Département</label>
+            <select id="dep" name="dep" defaultValue={dep} className="min-h-12 rounded-xl border border-line bg-surface-2 px-3">
+              <option value="mes">Mes départements ({viewer.departments.join(", ")})</option>
+              <option value="tous">Toute la France</option>
+              {DEPARTMENTS.map((d) => <option key={d.code} value={d.code}>{d.code} · {d.name}</option>)}
+            </select>
+            <input type="hidden" name="filtres" value="1" />
+            <AutoSubmit />
+          </form>
+          {tab === "chantiers" ? (
+          <nav aria-label="Type de pose" className="flex gap-2 overflow-x-auto">
             <Chip href={link({ type: "" })} active={!type}>Toutes poses</Chip>
             {(Object.keys(JOB_TYPES) as JobType[]).map((t) => <Chip key={t} href={link({ type: t })} active={type === t}>{JOB_TYPES[t]}</Chip>)}
           </nav>
+          ) : null}
+        </div>
+      </details>
+
+      {tab === "chantiers" ? (
+        <>
           {jobs.length ? (
             <ul className="flex flex-col gap-3">{jobs.map((j) => <li key={j.id}><JobCard j={j} reliability={j.company_id ? reliability.get(j.company_id) : undefined} /></li>)}</ul>
           ) : (

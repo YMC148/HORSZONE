@@ -140,10 +140,46 @@ Si elle contient un nouveau fichier dans `supabase/migrations/`, lance aussi `np
   et quand le projet grossit. **Un projet gratuit inactif 7 jours est mis en pause.**
 - Vercel : gratuit pour démarrer (offre Hobby, usage non commercial) ; l'offre Pro (environ 20 $/mois) est requise
   pour un usage commercial.
-- Brevo : gratuit jusqu'à 300 e-mails/jour.
+- Brevo : gratuit jusqu'à 300 e-mails/jour (connexion + alertes).
+- Stripe : pas d'abonnement, une commission par paiement (environ 1,5 % + 0,25 € par carte européenne, à vérifier).
 - Nom de domaine : environ 10 à 15 €/an.
 
-## Plus tard : l'abonnement Stripe
+## 9. Activer l'abonnement mensuel (Stripe)
 
-L'emplacement est prêt (tables `subscriptions` et `stripe_events`, règle `company_has_access()`).
-Il restera à créer le compte Stripe, les produits, la page de paiement et le webhook, puis à couper le mode gratuit dans l'admin.
+Le code est prêt. À faire le jour où tu passes au payant :
+
+1. Crée un compte sur **stripe.com** (au nom de ta société), active-le (pièce d'identité, IBAN).
+2. **Clé secrète** : Developers → API keys → copie la *Secret key* (`sk_live_…`) dans Vercel : `STRIPE_SECRET_KEY`.
+3. **Webhook** : Developers → Webhooks → *Add endpoint*
+   - URL : `https://TON-DOMAINE/api/stripe/webhook`
+   - Événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+     `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`,
+     `invoice.created`, `invoice.finalized`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`,
+     `invoice.marked_uncollectible`.
+   - Copie le *Signing secret* (`whsec_…`) dans Vercel : `STRIPE_WEBHOOK_SECRET`.
+4. **Portail client** : Settings → Billing → Customer portal → active « mettre à jour le moyen de paiement »,
+   « historique des factures » et « résilier l'abonnement (à la fin de la période) ». Enregistre.
+5. **Factures** : Settings → Billing → Invoices : renseigne raison sociale, adresse, n° de TVA, préfixe (ex. `HZ`).
+   Pour afficher la TVA sur les factures : Products → Tax rates → crée « TVA 20 % » **incluse**, copie son id
+   (`txr_…`) dans Vercel : `STRIPE_TAX_RATE_ID`. (Fais valider ces réglages par ton comptable.)
+6. **Paiements refusés** : Settings → Billing → Subscriptions and emails → active les relances automatiques
+   (*Smart Retries*) et les e-mails « carte expirée / paiement échoué ».
+7. Redéploie sur Vercel, puis dans **Admin → Réglages** : vérifie le prix, la durée d'essai (14 j par défaut) et le
+   délai de grâce (7 j). **Préviens tes membres**, puis décoche « Mode lancement gratuit ».
+8. Teste d'abord en **mode test** Stripe (clés `sk_test_…`, carte `4242 4242 4242 4242`) sur une préversion Vercel.
+
+Suivi : **Admin → Abonnements** (revenu mensuel, abonnés, retards de paiement).
+
+## 10. Alertes par e-mail (recommandé)
+
+Les nouvelles annonces et les événements importants (RDV pris, annulé, paiement refusé…) partent aussi par e-mail,
+regroupés (au plus un résumé d'annonces toutes les 10 minutes par personne). Utile pour les iPhone sans l'app installée.
+
+1. Brevo → SMTP & API → **API keys** → crée une clé : dans Vercel, `BREVO_API_KEY`.
+2. Brevo → Senders & domains : authentifie ton domaine (SPF/DKIM) et ajoute l'expéditeur, ex. `alertes@ton-domaine.fr`
+   → dans Vercel : `EMAIL_FROM` (et `EMAIL_FROM_NAME=Hors Zone`).
+3. Les e-mails partent juste après chaque action. Pour envoyer aussi les résumés différés, appelle
+   `https://TON-DOMAINE/api/cron/email` **toutes les 10 minutes** avec l'en-tête `Authorization: Bearer <CRON_SECRET>` :
+   - offre Vercel Pro : ajoute `{ "path": "/api/cron/email", "schedule": "*/10 * * * *" }` dans `vercel.json` ;
+   - sinon : service gratuit type cron-job.org avec cet en-tête.
+4. Attention au quota gratuit Brevo (300 e-mails/jour) : au-delà, prends une offre payante.

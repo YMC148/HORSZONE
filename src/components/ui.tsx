@@ -106,7 +106,7 @@ export function Badge({ tone, children }: { tone: "ok" | "wait" | "bad" | "neutr
     bad: "bg-danger/15 text-danger",
     neutral: "bg-surface-2 text-muted",
   } as const;
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-sm font-medium ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireMember } from "@/lib/session";
 import { ClaimStatus } from "@/components/claim-status";
+import { HowItWorks } from "@/components/how-it-works";
 import { LiveRefresh } from "@/components/live-refresh";
 import { AppointmentCard } from "@/components/appointment-card";
 import { getReliability } from "@/lib/reliability";
@@ -44,13 +45,29 @@ export default async function AppointmentsFeed({ searchParams }: PageProps<"/rdv
     q = q.gte("starts_at", parisLocalToUtc(from, "00:00").toISOString()).lt("starts_at", parisLocalToUtc(to, "00:00").toISOString());
   }
   const { data: items } = await q;
-  const reliability = await getReliability((items ?? []).map((a) => a.company_id));
+  const [reliability, weekCount] = await Promise.all([
+    getReliability((items ?? []).map((a) => a.company_id)),
+    viewer.canClaim
+      ? Promise.resolve(0)
+      : supabase
+          .from("appointments")
+          .select("id", { count: "exact", head: true })
+          .in("department", viewer.departments.length ? viewer.departments : ["__none__"])
+          .gte("created_at", new Date(nowMs() - 7 * 86_400_000).toISOString())
+          .then((r) => r.count ?? 0),
+  ]);
   const canPublish = viewer.company.type === "regie" || viewer.company.type === "commercial";
 
   const link = (patch: Record<string, string>) => {
-    const next = new URLSearchParams({ dep, ...(product ? { produit: product } : {}), quand: period, ...patch });
+    const next = new URLSearchParams({ dep, ...(product ? { produit: product } : {}), quand: period, filtres: "1", ...patch });
     return `/rdv?${next.toString()}`;
   };
+
+  const summary = [
+    dep === "mes" ? "Mes départements" : dep === "tous" ? "Toute la France" : `Dép. ${dep}`,
+    PERIODS[period],
+    product ? PRODUCTS[product] : "Tous produits",
+  ].join(" · ");
 
   return (
     <div className="flex flex-col gap-4">
@@ -63,33 +80,43 @@ export default async function AppointmentsFeed({ searchParams }: PageProps<"/rdv
       </div>
 
       <ClaimStatus viewer={viewer} />
+      <HowItWorks viewer={viewer} openCount={weekCount} />
 
-      <form className="flex flex-col gap-2" action="/rdv">
-        <label htmlFor="dep" className="sr-only">Département</label>
-        <select id="dep" name="dep" defaultValue={dep} className="min-h-12 rounded-xl border border-line bg-surface-2 px-3">
-          <option value="mes">Mes départements ({viewer.departments.join(", ")})</option>
-          <option value="tous">Toute la France</option>
-          {DEPARTMENTS.map((d) => (
-            <option key={d.code} value={d.code}>{d.code} · {d.name}</option>
-          ))}
-        </select>
-        <input type="hidden" name="quand" value={period} />
-        {product ? <input type="hidden" name="produit" value={product} /> : null}
-        <noscript><button type="submit">Filtrer</button></noscript>
-        <AutoSubmit />
-      </form>
+      <details className="rounded-2xl border border-line bg-surface" open={sp.filtres === "1"}>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4">
+          <span className="font-semibold">Filtres</span>
+          <span className="min-w-0 truncate text-sm text-muted">{summary}</span>
+        </summary>
+        <div className="flex flex-col gap-2 px-4 pb-4">
+          <form className="flex flex-col gap-2" action="/rdv">
+            <label htmlFor="dep" className="sr-only">Département</label>
+            <select id="dep" name="dep" defaultValue={dep} className="min-h-12 rounded-xl border border-line bg-surface-2 px-3">
+              <option value="mes">Mes départements ({viewer.departments.join(", ")})</option>
+              <option value="tous">Toute la France</option>
+              {DEPARTMENTS.map((d) => (
+                <option key={d.code} value={d.code}>{d.code} · {d.name}</option>
+              ))}
+            </select>
+            <input type="hidden" name="quand" value={period} />
+            {product ? <input type="hidden" name="produit" value={product} /> : null}
+            <input type="hidden" name="filtres" value="1" />
+            <noscript><button type="submit">Filtrer</button></noscript>
+            <AutoSubmit />
+          </form>
 
-      <nav aria-label="Filtrer par date" className="-mx-4 flex gap-2 overflow-x-auto px-4">
-        {(Object.keys(PERIODS) as Period[]).map((p) => (
-          <Chip key={p} href={link({ quand: p })} active={period === p}>{PERIODS[p]}</Chip>
-        ))}
-      </nav>
-      <nav aria-label="Filtrer par produit" className="-mx-4 flex gap-2 overflow-x-auto px-4">
-        <Chip href={link({ produit: "" })} active={!product}>Tous produits</Chip>
-        {(Object.keys(PRODUCTS) as Product[]).map((p) => (
-          <Chip key={p} href={link({ produit: p })} active={product === p}>{PRODUCTS[p]}</Chip>
-        ))}
-      </nav>
+          <nav aria-label="Filtrer par date" className="flex gap-2 overflow-x-auto">
+            {(Object.keys(PERIODS) as Period[]).map((p) => (
+              <Chip key={p} href={link({ quand: p })} active={period === p}>{PERIODS[p]}</Chip>
+            ))}
+          </nav>
+          <nav aria-label="Filtrer par produit" className="flex gap-2 overflow-x-auto">
+            <Chip href={link({ produit: "" })} active={!product}>Tous produits</Chip>
+            {(Object.keys(PRODUCTS) as Product[]).map((p) => (
+              <Chip key={p} href={link({ produit: p })} active={product === p}>{PRODUCTS[p]}</Chip>
+            ))}
+          </nav>
+        </div>
+      </details>
 
       {items && items.length > 0 ? (
         <ul className="flex flex-col gap-3" aria-live="polite">

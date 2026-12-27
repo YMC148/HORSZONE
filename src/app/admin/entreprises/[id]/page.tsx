@@ -6,6 +6,7 @@ import { DOCUMENT_RULES, daysUntil, requiredDocumentTypes } from "@/lib/domain/d
 import { Badge, Button, Card, PageTitle, inputClass } from "@/components/ui";
 import { reviewDocumentAction, setCompanyStatusAction } from "../../actions";
 import { Flash } from "../../flash";
+import { checkSiren } from "@/lib/verification";
 
 export const metadata: Metadata = { title: "Vérification · Admin" };
 
@@ -15,11 +16,12 @@ export default async function CompanyReviewPage({ params, searchParams }: PagePr
   const { data: company } = await supabase.from("companies").select("*").eq("id", id).maybeSingle();
   if (!company) notFound();
 
-  const [{ data: docs }, { data: deps }, { data: members }, { data: missing }] = await Promise.all([
+  const [{ data: docs }, { data: deps }, { data: members }, { data: missing }, sirenHint] = await Promise.all([
     supabase.from("documents").select("*").eq("company_id", id).order("created_at", { ascending: false }),
     supabase.from("company_departments").select("department").eq("company_id", id),
     supabase.from("company_members").select("user_id, role").eq("company_id", id),
     supabase.rpc("missing_documents", { target: id }),
+    checkSiren(company.siren),
   ]);
   const { data: people } = await supabase
     .from("profiles")
@@ -57,7 +59,9 @@ export default async function CompanyReviewPage({ params, searchParams }: PagePr
         <a href={annuaireUrl} target="_blank" rel="noreferrer" className="text-sm text-brand underline">
           Vérifier le SIREN sur l&apos;annuaire des entreprises ↗
         </a>
-        {/* Future: automatic check via API Recherche d'entreprises + annuaire RGE France Rénov' (see src/lib/verification). */}
+        <p className={`text-sm ${sirenHint.ok ? "text-brand" : "text-warning"}`}>
+          Contrôle automatique : {sirenHint.details}
+        </p>
       </Card>
 
       <section className="flex flex-col gap-2">

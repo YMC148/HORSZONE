@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { createCompanyAction, type FormState } from "./actions";
+import { useActionState, useRef, useState } from "react";
+import { createCompanyAction, lookupSirenAction, type FormState } from "./actions";
+import type { SirenInfo } from "@/lib/verification/siren-lookup";
 import { Banner, Button, Field, inputClass } from "@/components/ui";
 import { DepartmentPicker } from "@/components/department-picker";
 import { COMPANY_TYPES, PRODUCTS } from "@/lib/domain/labels";
@@ -10,6 +11,14 @@ export function CompanyForm({ termsVersion, defaultName }: { termsVersion: strin
   const [state, action, pending] = useActionState<FormState, FormData>(createCompanyAction, null);
   const fe = state?.fieldErrors ?? {};
   const v = state?.values ?? {};
+  const [siren, setSiren] = useState<SirenInfo | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  async function onSirenBlur(value: string) {
+    const info = await lookupSirenAction(value);
+    setSiren(info);
+    if (info?.found && info.name && nameRef.current && !nameRef.current.value.trim()) nameRef.current.value = info.name;
+  }
 
   return (
     <form action={action} key={JSON.stringify(v)} className="flex flex-col gap-6" noValidate>
@@ -20,11 +29,26 @@ export function CompanyForm({ termsVersion, defaultName }: { termsVersion: strin
       </Field>
 
       <Field label="SIREN" htmlFor="siren" hint="9 chiffres, en haut de ton Kbis." error={fe.siren}>
-        <input id="siren" name="siren" inputMode="numeric" className={inputClass} placeholder="123 456 789" defaultValue={v.siren} />
+        <input
+          id="siren"
+          name="siren"
+          inputMode="numeric"
+          className={inputClass}
+          placeholder="123 456 789"
+          defaultValue={v.siren}
+          onBlur={(e) => void onSirenBlur(e.target.value)}
+        />
       </Field>
+      {siren?.found ? (
+        <p className={`-mt-4 text-sm ${siren.active ? "text-brand" : "text-danger"}`} role="status">
+          {siren.active ? `✓ Trouvée : ${siren.name ?? ""}` : "Cette entreprise est fermée dans l'annuaire officiel : l'inscription sera refusée."}
+        </p>
+      ) : siren && !siren.found ? (
+        <p className="-mt-4 text-sm text-warning" role="status">SIREN introuvable dans l&apos;annuaire officiel : vérifie-le.</p>
+      ) : null}
 
       <Field label="Raison sociale" htmlFor="name" error={fe.name}>
-        <input id="name" name="name" className={inputClass} autoComplete="organization" defaultValue={v.name} />
+        <input ref={nameRef} id="name" name="name" className={inputClass} autoComplete="organization" defaultValue={v.name} />
       </Field>
 
       <fieldset className="flex flex-col gap-2">

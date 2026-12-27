@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/api/cron/", "/connexion", "/cgu", "/mentions-legales", "/confidentialite", "/manifest.webmanifest", "/sw.js", "/hors-ligne.html"];
+const PUBLIC_PATHS = ["/api/cron/", "/api/stripe/webhook", "/connexion", "/cgu", "/mentions-legales", "/confidentialite", "/manifest.webmanifest", "/sw.js", "/hors-ligne.html"];
 
 /** Refreshes the Supabase session cookie and redirects anonymous visitors to the login page. */
 export async function proxy(request: NextRequest) {

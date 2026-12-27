@@ -26,11 +26,9 @@ export function AppointmentCard({ a, showStatus = false, reliability }: { a: App
       className="block rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-muted active:bg-surface-2"
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-lg font-bold">
-            {formatSlot(a.starts_at)}
-            {rel ? <span className="ml-2 text-sm font-semibold text-gold">{rel}</span> : null}
-          </p>
+        <div className="min-w-0">
+          {rel ? <p className="text-sm font-semibold text-gold">{rel}</p> : null}
+          <p className="whitespace-nowrap text-lg font-bold">{formatSlot(a.starts_at)}</p>
           <p className="text-muted">
             {a.city} ({a.department}) · {HOUSING[a.housing_type]}
           </p>

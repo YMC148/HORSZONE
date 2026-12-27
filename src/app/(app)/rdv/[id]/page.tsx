@@ -134,9 +134,9 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
           {contact.email ? <p className="break-all text-muted">{contact.email}</p> : null}
           {taken ? (
             <div className="grid grid-cols-3 gap-2">
-              <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-brand font-semibold text-brand-ink">📞 Appeler</a>
-              <a href={`sms:${contact.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-surface-2 font-semibold">💬 SMS</a>
-              <a href={mapsUrl} target="_blank" rel="noreferrer" className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-surface-2 font-semibold">📍 Itinéraire</a>
+              <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-brand font-semibold text-brand-ink"><span aria-hidden="true">📞</span><span className="text-sm">Appeler</span></a>
+              <a href={`sms:${contact.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-surface-2 font-semibold"><span aria-hidden="true">💬</span><span className="text-sm">SMS</span></a>
+              <a href={mapsUrl} target="_blank" rel="noreferrer" className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-surface-2 font-semibold"><span aria-hidden="true">📍</span><span className="text-sm">Itinéraire</span></a>
             </div>
           ) : (
             <p className="text-muted">{contact.phone}</p>

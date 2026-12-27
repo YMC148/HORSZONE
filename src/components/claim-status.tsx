@@ -33,7 +33,11 @@ export function ClaimStatus({ viewer }: { viewer: Viewer }) {
 
   if (c.status === "verified" && !viewer.hasAccess) {
     return (
-      <Banner tone="wait" title="Abonnement nécessaire">
+      <Banner
+        tone="wait"
+        title="Abonnement nécessaire"
+        action={<ButtonLink href="/compte/abonnement">Voir l&apos;abonnement</ButtonLink>}
+      >
         Ton entreprise est vérifiée. Pour prendre des RDV et des chantiers, il faut un abonnement actif.
       </Banner>
     );
